@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja" data-kyu-theme="bright">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>キュッポの算額めぐり</title>
+<meta name="description" content="キュッポと 町の 神社を めぐって、絵馬に かかれた 図形の 問題を とく 頭の体操。図の 点を 指で うごかして たしかめ、補助線 1本の ひらめきで 答えを 出そう。全15問・今日の算額つき。">
+<meta name="theme-color" content="#F3E7CF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="算額めぐり">
+<meta name="kyuppo-game" content="sangaku-meguri">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/sangaku.css">
+<link rel="stylesheet" href="css/kyu-ui.css">
+</head>
+<body class="sg">
+
+<!-- タイトル -->
+<section class="screen wrap" id="scr-title">
+  <div id="other-games-slot"></div>
+  <div class="hero" aria-hidden="true">
+    <svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" class="hero-bg">
+      <rect width="360" height="200" fill="#FBF3DF"/>
+      <circle cx="292" cy="46" r="26" fill="#F2A08A" opacity=".55"/>
+      <path d="M0 150 Q70 96 150 132 T360 118 V200 H0Z" fill="#CFE0B4"/>
+      <path d="M0 172 Q120 140 220 164 T360 156 V200 H0Z" fill="#B7D197"/>
+      <g stroke="#2B2118" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M34 58 Q90 46 146 58 L142 68 H38Z" fill="#D6452B"/>
+        <rect x="46" y="80" width="88" height="9" fill="#D6452B"/>
+        <rect x="56" y="68" width="11" height="104" fill="#D6452B"/><rect x="113" y="68" width="11" height="104" fill="#D6452B"/>
+        <rect x="52" y="166" width="19" height="9" fill="#2B2118"/><rect x="109" y="166" width="19" height="9" fill="#2B2118"/>
+      </g>
+      <g transform="translate(182 34)">
+        <path d="M2 2 q30 -14 60 0" fill="none" stroke="#B0412B" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#2B2118" stroke-width="3" stroke-linejoin="round">
+          <path d="M-22 30 L32 8 L86 30 V96 H-22Z" fill="#F6E3BC"/>
+        </g>
+        <g fill="none" stroke="#2B2118" stroke-width="2.4" stroke-linejoin="round">
+          <circle cx="32" cy="58" r="27"/><path d="M8.6 71.5 L55.4 71.5 L32 31Z" fill="rgba(245,194,27,.35)"/>
+          <circle cx="32" cy="58" r="13.5" stroke="#D6452B"/>
+          <path d="M32 31 V71.5" stroke="#1F6FB8" stroke-dasharray="5 4"/>
+        </g>
+        <circle cx="72" cy="84" r="9" fill="none" stroke="#D6452B" stroke-width="2.4"/><text x="72" y="88.5" font-size="12" font-weight="900" text-anchor="middle" fill="#D6452B">正</text>
+      </g>
+    </svg>
+    <img class="hero-kyuppo" src="img/kyuppo.svg" alt="">
+    <img class="hero-owl" src="img/fukurou.svg" alt="">
+  </div>
+  <h1 class="title-logo">キュッポの<span>算額めぐり</span></h1>
+  <p class="lead">神社の 絵馬に かかれた 図形の なぞ。<br>点を うごかして、線を 1本。ひらめけ！</p>
+  <div class="ready-actions">
+    <button class="btn primary" id="btn-start"><span class="d-main">はじめる</span><small id="start-sub">★ 0 / 45</small></button>
+    <button class="btn daily" id="btn-daily"><span class="d-main">今日の算額</span><small id="daily-sub">まだ・みんな 同じ 1問</small></button>
+  </div>
+  <div class="sub-actions">
+    <button class="btn small" id="btn-howto">遊び方</button>
+    <button class="btn small" id="btn-book">御朱印帳</button>
+  </div>
+</section>
+
+<!-- 町の地図 -->
+<section class="screen wrap" id="scr-map" hidden>
+  <div class="sel-head">
+    <button class="iconbtn" id="btn-map-back" aria-label="タイトルへ">もどる</button>
+    <h2>町の 地図</h2>
+    <div class="sel-stars" id="map-stars">★ 0 / 45</div>
+  </div>
+  <div class="town" id="town">
+    <svg class="town-bg" viewBox="0 0 360 470" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="360" height="470" rx="20" fill="#E4EFD0"/>
+      <path d="M0 60 Q120 20 360 70 V0 H0Z" fill="#D3E6F2"/>
+      <path d="M250 470 C250 400 90 400 96 330 C102 262 270 270 268 196 C266 130 110 140 104 70" fill="none" stroke="#F6E3BC" stroke-width="26" stroke-linecap="round"/>
+      <path d="M250 470 C250 400 90 400 96 330 C102 262 270 270 268 196 C266 130 110 140 104 70" fill="none" stroke="#C9A77C" stroke-width="2.5" stroke-dasharray="3 9" stroke-linecap="round"/>
+      <g fill="#9CC27A"><circle cx="40" cy="250" r="20"/><circle cx="62" cy="262" r="15"/><circle cx="318" cy="330" r="20"/><circle cx="296" cy="344" r="14"/><circle cx="320" cy="120" r="16"/><circle cx="38" cy="420" r="16"/></g>
+      <g fill="#fff" stroke="#2B2118" stroke-width="2"><rect x="24" y="150" width="26" height="20"/><path d="M20 150 L37 136 L54 150Z" fill="#E8A66A"/><rect x="306" y="226" width="26" height="20"/><path d="M302 226 L319 212 L336 226Z" fill="#7FA8D6"/></g>
+    </svg>
+    <button class="pin" id="pin-0" style="left:6%;top:68%"></button>
+    <button class="pin" id="pin-1" style="right:5%;top:36%"></button>
+    <button class="pin" id="pin-2" style="left:6%;top:4%"></button>
+    <img class="town-kyuppo" id="town-kyuppo" src="img/kyuppo.svg" alt="">
+  </div>
+  <p class="sel-note" id="map-note">神社を えらぼう。5問 ぜんぶ とくと 御朱印が もらえる。</p>
+  <button class="btn small" id="btn-map-book">御朱印帳を 見る</button>
+</section>
+
+<!-- 神社（絵馬 5まい） -->
+<section class="screen wrap" id="scr-shrine" hidden>
+  <div class="sel-head">
+    <button class="iconbtn" id="btn-shrine-back" aria-label="地図へ">もどる</button>
+    <h2 id="shrine-name">こねこ稲荷</h2>
+    <div class="sel-stars" id="shrine-stars">★ 0 / 15</div>
+  </div>
+  <div class="shrine-top">
+    <div class="shrine-art" id="shrine-art" aria-hidden="true"></div>
+    <div class="shrine-talk"><b id="shrine-theme"></b><span id="shrine-lead"></span></div>
+  </div>
+  <div class="ema-grid" id="ema-grid"></div>
+  <div class="seal-line" id="shrine-seal"></div>
+</section>
+
+<!-- 問題 -->
+<section class="screen play" id="scr-play" data-kyuppo-play hidden>
+  <div class="p-head">
+    <button class="iconbtn" id="btn-quit" aria-label="もどる">もどる</button>
+    <div class="p-name"><small id="p-shrine">こねこ稲荷</small><b id="p-title">一</b></div>
+    <div class="p-stars" id="p-stars" aria-label="もらえる ★">★★★</div>
+  </div>
+  <div class="p-q">
+    <img src="img/kyuppo.svg" alt="キュッポ" class="p-q-face">
+    <div class="p-q-body"><p id="p-text"></p><small id="p-move"></small></div>
+  </div>
+  <div class="p-fig" id="p-fig">
+    <canvas id="fig" aria-label="さわれる 図。黄色い 点は 指で うごかせます"></canvas>
+    <div class="fig-msg" id="fig-msg" aria-live="polite"></div>
+    <div class="fig-tip" id="fig-tip" hidden>点を 2つ タップして 線を ひこう</div>
+    <button class="fig-reset" id="btn-zoom" hidden>もとの 大きさ</button>
+    <div class="sei" id="sei" hidden aria-label="正解の 印">正</div>
+  </div>
+  <div class="p-hint" id="p-hint" hidden>
+    <img src="img/fukurou.svg" alt="フクロウ神主" class="p-hint-face">
+    <div class="p-hint-body">
+      <div class="p-hint-tabs" id="hint-tabs"></div>
+      <p id="hint-text"></p>
+    </div>
+  </div>
+  <div class="p-tools">
+    <button class="btn small tool" id="btn-aux" aria-pressed="false"><span>補助線</span><small id="aux-n">0 / 3 本</small></button>
+    <button class="btn small tool" id="btn-undo" disabled><span>1本 けす</span></button>
+    <button class="btn small tool" id="btn-hint"><span id="hint-main">ヒント①</span><small id="hint-sub">★が 1つ へる</small></button>
+  </div>
+  <div class="p-ans">
+    <div class="ans-box" id="ans-box"><span class="ans-lab">答え</span><b id="ans-view" aria-live="polite"></b><i id="ans-unit"></i></div>
+    <button class="btn primary" id="btn-ok">こたえる</button>
+  </div>
+  <div class="p-keys" id="p-keys">
+    <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button><button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="/" aria-label="分数の 線">／</button>
+    <button class="key" data-k="6">6</button><button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button><button class="key" data-k="0">0</button><button class="key del" data-k="del" aria-label="1文字 けす">けす</button>
+  </div>
+</section>
+
+<!-- 御朱印帳 -->
+<section class="screen wrap" id="scr-book" hidden>
+  <div class="sel-head">
+    <button class="iconbtn" id="btn-book-back" aria-label="もどる">もどる</button>
+    <h2>御朱印帳</h2>
+    <div class="sel-stars" id="book-stars">★ 0 / 45</div>
+  </div>
+  <div class="book" id="book"></div>
+  <p class="sel-note">神社の 5問を ぜんぶ とくと、その 神社の 御朱印が ここに ならぶ。</p>
+</section>
+
+<!-- 正解 -->
+<div class="modal" id="clear" hidden role="dialog" aria-modal="true" aria-labelledby="clear-title">
+  <div class="sheet clear-sheet">
+    <div class="clear-top">
+      <div class="sei big" aria-hidden="true">正</div>
+      <div class="clear-top-body">
+        <h2 id="clear-title">正解！</h2>
+        <div class="clear-stars" id="clear-stars">★★★</div>
+        <div class="clear-ans" id="clear-ans"></div>
+      </div>
+    </div>
+    <div class="seal-get" id="seal-get" hidden></div>
+    <h3 class="steps-title">解き方（3コマ）</h3>
+    <ol class="steps" id="steps"></ol>
+    <div class="clear-actions">
+      <button class="btn small" id="clear-back">神社へ</button>
+      <button class="btn primary" id="clear-next">つぎの 問題へ</button>
+    </div>
+  </div>
+</div>
+
+<!-- 遊び方 -->
+<div class="modal" id="tut" hidden role="dialog" aria-modal="true" aria-labelledby="tut-title">
+  <div class="sheet">
+    <div class="tut-dots" id="tut-dots"></div>
+    <canvas id="tut-cv" width="560" height="300"></canvas>
+    <h2 id="tut-title"></h2>
+    <p id="tut-text"></p>
+    <div class="tut-actions">
+      <button class="btn small" id="tut-skip">とばす</button>
+      <button class="btn primary" id="tut-next">つぎへ</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/geo.js"></script>
+<script src="js/problems.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/sangaku.js"></script>
+<script src="https://kenji111w-tech.github.io/kit/kyuppo-brand.js" defer></script>
+</body>
+</html>
