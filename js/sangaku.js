@@ -29,6 +29,10 @@
   function totalStars() { return D.mains.reduce(function (a, p) { return a + starOf(p.id); }, 0); }
   function hasCard(c) { return !!save.cards[c.id]; }
   function cardCount() { return D.chapters.filter(hasCard).length; }
+  /* カード ＝ 初級と 中級を といたら（次の 神社が ひらく）。金の しるし ＝ その 神社の 本番を ぜんぶ といたら */
+  function cardReady(c) { var ms = D.mainsOf(c.id).filter(function (p) { return p.lv === 'a' || p.lv === 'b'; }); return ms.length > 0 && ms.every(function (p) { return solved(p.id); }); }
+  function isGold(c) { var ms = D.mainsOf(c.id); return hasCard(c) && ms.length > 0 && ms.every(function (p) { return solved(p.id); }); }
+  function goldCount() { return D.chapters.filter(isGold).length; }
   function chOpen(c) { return c.index === 0 || hasCard(D.chapters[c.index - 1]); }
   function pracDone(c) { var p = D.practiceOf(c.id); return !p || !!save.prac[p.id]; }
   function problemOpen(p) {
@@ -40,6 +44,8 @@
   function starText(n, max) { var s = ''; for (var i = 0; i < (max || 3); i++) s += i < n ? '★' : '<i>★</i>'; return s; }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  D.chapters.forEach(function (c) { if (!hasCard(c) && cardReady(c)) { save.cards[c.id] = D.dateStr(new Date()); persist(); } });   // 前の きまり（ぜんぶ とく）の ころの 記録にも カードを わたす
+
   /* ---------- 絵（鳥居） ---------- */
   function toriiSVG(color) {
     return '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#2B2118" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">' +
@@ -48,10 +54,13 @@
       '<rect x="13" y="54" width="12.5" height="5" fill="#2B2118"/><rect x="38.5" y="54" width="12.5" height="5" fill="#2B2118"/></g></svg>';
   }
   /* 崩し方カード：お手本の 図（さいごの コマ）を 小さく かく */
-  function cardHTML(c, got) {
-    if (!got) return '<div class="tcard none" id="card-' + c.id + '"><div class="tcard-art q">？</div><div class="tcard-body"><small>' + c.name + '</small><b>？？？技</b><span>' + c.name + 'の 本番を ぜんぶ とくと もらえる（いま ' + chSolved(c) + ' / ' + D.mainsOf(c.id).length + ' 問）</span></div></div>';
-    return '<div class="tcard" id="card-' + c.id + '" style="--tc:' + c.color + '"><div class="tcard-art"><canvas data-ch="' + c.id + '" width="10" height="10"></canvas><i>印</i></div>' +
-      '<div class="tcard-body"><small>' + c.name + '</small><b>' + c.tech + '</b><span>' + esc(c.rule) + '</span></div></div>';
+  function cardHTML(c, got, withId) {      /* id は カード帳の 中だけ（同じ id を 2つ 作らない） */
+    var idAttr = withId ? ' id="card-' + c.id + '"' : '';
+    if (!got) return '<div class="tcard none"' + idAttr + '><div class="tcard-art q">？</div><div class="tcard-body"><small>' + c.name + '</small><b>？？？技</b><span>' + c.name + 'の 初級と 中級を とくと もらえる</span></div></div>';
+    var gold = isGold(c);
+    return '<div class="tcard' + (gold ? ' gold' : '') + '"' + idAttr + ' style="--tc:' + c.color + '"><div class="tcard-art"><canvas data-ch="' + c.id + '" width="10" height="10"></canvas><i>印</i></div>' +
+      '<div class="tcard-body"><small>' + c.name + '</small><b>' + c.tech + '</b><span>' + esc(c.rule) + '</span>' +
+      (gold ? '<em class="gold-mark">★ 金の しるし（全問クリア）</em>' : '<em class="gold-todo">のこりの 本番も とくと 金の しるし（' + chSolved(c) + ' / ' + D.mainsOf(c.id).length + ' 問）</em>') + '</div></div>';
   }
   function introState(it, sc, u) { var b = sc.b || sc.a, s = {}; for (var k in sc.a) s[k] = sc.a[k] + (b[k] - sc.a[k]) * u; return s; }
   function drawCardArts(root) {
@@ -104,23 +113,23 @@
       var got = chs.filter(hasCard).length;
       html += '<div class="part" id="part-' + pt.id + '"><div class="part-h"><b>' + pt.name + '</b><span>' + pt.title + '</span><small>' + pt.sub + '・カード ' + got + ' / ' + chs.length + '</small></div><ol class="stops">';
       chs.forEach(function (c, i) {
-        var open = chOpen(c), card = hasCard(c), isNow = now && now.id === c.id;
-        html += '<li class="stop' + (card ? ' done' : isNow ? ' now' : '') + (open ? '' : ' locked') + '"><span class="stop-no">' + (card ? '済' : i + 1) + '</span>' +
+        var open = chOpen(c), card = hasCard(c), gold = isGold(c), isNow = now && now.id === c.id;
+        html += '<li class="stop' + (card ? ' done' : isNow ? ' now' : '') + (gold ? ' gold' : '') + (open ? '' : ' locked') + '"><span class="stop-no">' + (gold ? '金' : card ? '済' : i + 1) + '</span>' +
           (isNow ? '<img class="stop-kyuppo" src="img/kyuppo.svg" alt="いま ここ">' : '') +
           '<button class="pin' + (open ? '' : ' locked') + '" id="pin-' + c.id + '" aria-label="' + c.name + (open ? '' : '（まだ ひらいていない）') + '">' + toriiSVG(c.color) +
           '<b>' + c.name + '</b>' +
-          (open ? '<span class="pin-tech">' + c.tech + (card ? '　<span class="pin-seal">カード ㊞</span>' : '') + '</span><span class="pin-sub">★ ' + chStars(c) + ' / ' + D.mainsOf(c.id).length * 3 + '・' + esc(c.lead) + '</span>'
-            : '<span class="pin-tech">？？？技</span><span class="pin-sub">' + D.chapters[c.index - 1].name + 'で カードを もらうと ひらく</span>') +
+          (open ? '<span class="pin-tech">' + c.tech + (card ? '　<span class="pin-seal">カード ㊞</span>' : '') + (gold ? '<span class="pin-gold">★ 金の しるし</span>' : '') + '</span><span class="pin-sub">★ ' + chStars(c) + ' / ' + D.mainsOf(c.id).length * 3 + '・' + esc(c.lead) + '</span>'
+            : '<span class="pin-tech">？？？技</span><span class="pin-sub">' + D.chapters[c.index - 1].name + 'の 初級と 中級を とくと ひらく</span>') +
           '</button></li>';
       });
       html += '<li class="stop goal' + (got === chs.length ? ' done' : '') + '"><span class="stop-no">★</span><div class="goal-box"><b>' + pt.name + ' ゴール</b><span>' +
-        (got === chs.length ? 'カードが ' + chs.length + 'まい そろった！ ' + pt.title + '、めんきょ かいでん。' : 'カードを ' + chs.length + 'まい あつめると「' + pt.title + '」めんきょ かいでん。') + '</span></div></li></ol></div>';
+        (got === chs.length ? 'カードが ' + chs.length + 'まい そろった！ ' + pt.title + '、めんきょ かいでん。' : 'カードを ' + chs.length + 'まい あつめると「' + pt.title + '」めんきょ かいでん。') + ' 金の しるし ' + chs.filter(isGold).length + ' / ' + chs.length + '</span></div></li></ol></div>';
     });
     $('road').innerHTML = html;
     D.chapters.forEach(function (c) { var b = $('pin-' + c.id); if (b) b.addEventListener('click', function () { tapShrine(c); }); });
   }
   function tapShrine(c) {
-    if (!chOpen(c)) { var pv = D.chapters[c.index - 1]; kyuSay(pv.name + 'で カードを もらうと ひらくよ'); $('map-note').textContent = pv.name + 'の 本番を ぜんぶ といて カードを もらうと、' + c.name + 'への 道が ひらく。'; return; }
+    if (!chOpen(c)) { var pv = D.chapters[c.index - 1]; kyuSay(pv.name + 'の 初級と 中級を とくと ひらくよ'); $('map-note').textContent = pv.name + 'の 初級と 中級を といて カードを もらうと、' + c.name + 'への 道が ひらく。'; return; }
     openShrine(c);
     if (!save.seen[c.id] && D.intro[c.id]) openIntro(c);          // はじめて 入る 神社では、まず お手本
   }
@@ -155,7 +164,7 @@
     });
     var line = $('shrine-seal'), got = hasCard(c);
     line.classList.toggle('got', got);
-    line.innerHTML = got ? cardHTML(c, true) : '<span>本番 ' + ms.length + '問を ぜんぶ とくと、崩し方カード「' + c.tech + '」が もらえる。いま ' + chSolved(c) + ' / ' + ms.length + ' 問</span>';
+    line.innerHTML = got ? cardHTML(c, true) : '<span>初級と 中級を とくと、崩し方カード「' + c.tech + '」が もらえて 次の 神社が ひらく。本番を ぜんぶ とくと 金の しるし。いま ' + chSolved(c) + ' / ' + ms.length + ' 問</span>';
     show('shrine');
     drawCardArts(line);
   }
@@ -163,7 +172,7 @@
   /* ---------- 崩し方カード帳 ---------- */
   function refreshBook() {
     $('book-stars').textContent = cardCount() + ' / ' + D.chapters.length + ' まい';
-    $('book').innerHTML = D.chapters.map(function (c) { return cardHTML(c, hasCard(c)); }).join('');
+    $('book').innerHTML = D.chapters.map(function (c) { return cardHTML(c, hasCard(c), true); }).join('');
     drawCardArts($('book'));
   }
   var bookFrom = 'title';
@@ -320,7 +329,7 @@
   function ansText(p) { return (p.ans[1] === 1 ? String(p.ans[0]) : p.ans[0] + '/' + p.ans[1]) + (p.unit || ''); }
   function correct() {
     done = true; auxMode = false; sel = null;
-    var c = P.chapter, stars = practice ? 0 : D.starsFor(hintsUsed), newCard = false, d = today();
+    var c = P.chapter, stars = practice ? 0 : D.starsFor(hintsUsed), newCard = false, newGold = false, d = today(), wasGold = isGold(c);
     if (practice) save.prac[P.id] = true;
     else {
       save.stars[P.id] = Math.max(starOf(P.id), stars);
@@ -329,14 +338,15 @@
         var old = save.daily && save.daily.date === d && save.daily.done ? save.daily.stars : 0;
         save.daily = { date: d, id: P.id, done: true, stars: Math.max(old, stars) };
       }
-      if (!hasCard(c) && chSolved(c) >= D.mainsOf(c.id).length) { save.cards[c.id] = d; newCard = true; }
+      if (!hasCard(c) && cardReady(c)) { save.cards[c.id] = d; newCard = true; }
+      newGold = !wasGold && isGold(c);
     }
     persist();
     refreshTools(); updateWatch();
     $('sei').hidden = false;
-    kyuSay(newCard ? 'やったー！「' + c.tech + '」の カードだ' : practice ? 'できた！ つぎは 本番だよ' : stars === 3 ? '正解！ ひらめいたね〜' : '正解！ やったね', { pos: 'top', ms: 1800 });
+    kyuSay(newCard ? 'やったー！「' + c.tech + '」の カードだ' : newGold ? 'ぜんぶ クリア！ 金の しるしだ' : practice ? 'できた！ つぎは 本番だよ' : stars === 3 ? '正解！ ひらめいたね〜' : '正解！ やったね', { pos: 'top', ms: 1800 });
     var gClear = Gm;
-    setTimeout(function () { if (done && cur === 'play') openClear(stars, newCard, gClear); }, REDUCE ? 150 : 750);
+    setTimeout(function () { if (done && cur === 'play') openClear(stars, newCard, gClear, newGold); }, REDUCE ? 150 : 750);
   }
 
   function nextProblem() {
@@ -346,14 +356,15 @@
     var i = ms.indexOf(P);
     return i >= 0 && i < ms.length - 1 ? ms[i + 1] : null;
   }
-  function openClear(stars, newCard, g) {
+  var backToMap = false;
+  function openClear(stars, newCard, g, newGold) {
     var c = P.chapter;
     $('clear-title').textContent = practice ? 'できた！' : '正解！';
     $('clear-stars').innerHTML = practice ? '<span class="prac-tag">れんしゅう クリア</span>' : starText(stars);
     $('clear-stars').setAttribute('aria-label', practice ? 'れんしゅう クリア' : '★ ' + stars);
     $('clear-ans').textContent = '答え ' + ansText(P) + (practice ? '（つぎは 本番の 初級）' : hintsUsed ? '（ヒント ' + hintsUsed + '回）' : '（ヒントなし）');
-    var cg = $('card-get'); cg.hidden = !newCard;
-    if (newCard) { cg.innerHTML = '<p>' + c.name + 'の 本番を ぜんぶ といた！ 崩し方カードを もらったよ。</p>' + cardHTML(c, true); }
+    var cg = $('card-get'); cg.hidden = !(newCard || newGold);
+    if (newCard || newGold) cg.innerHTML = '<p>' + (newCard ? c.name + 'の 初級と 中級を といた！ 崩し方カードを もらったよ。' + (D.chapters[c.index + 1] ? '次の 神社も ひらいた。' : '') : '') + (newGold ? c.name + 'の 本番を ぜんぶ クリア！ カードに 金の しるしが ついた。' : '') + '</p>' + cardHTML(c, true);
     var ol = $('steps'); ol.innerHTML = '';
     P.steps.forEach(function (st, i) {
       var li = document.createElement('li'); li.setAttribute('data-n', i + 1);
@@ -367,7 +378,8 @@
     });
     var nx = nextProblem(), nextCh = D.chapters[c.index + 1];
     $('clear-next').textContent = nx ? (practice ? '本番（初級）へ' : 'つぎの 問題へ') : from === 'daily' ? 'タイトルへ' : hasCard(c) && nextCh ? 'つぎの 神社へ' : '道のりへ';
-    $('clear-back').textContent = from === 'daily' ? '道のりへ' : '神社へ';
+    backToMap = from !== 'daily' && newCard && !!nx && !!nextCh;        // カードを もらった ところ：のこりの 本番へ 進むか、次の 神社へ 行くか えらべる
+    $('clear-back').textContent = from === 'daily' ? '道のりへ' : backToMap ? 'つぎの 神社へ' : '神社へ';
     $('clear').hidden = false;
     drawCardArts(cg);
     $('clear').querySelector('.sheet').scrollTop = 0;
@@ -627,7 +639,7 @@
   });
   $('clear-back').addEventListener('click', function () {
     $('clear').hidden = true;
-    if (from === 'daily') show('map'); else openShrine(P.chapter);
+    if (from === 'daily' || backToMap) show('map'); else openShrine(P.chapter);
   });
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -644,7 +656,7 @@
   /* ---------- 遊び方（5まい） ---------- */
   var TUT = [
     { t: '算額（さんがく）って？', p: 'むかしの 人は、とけた 図形の なぞを 絵馬に して 神社に かざった。それが 算額。キュッポは 町の 神社を めぐって、その なぞに ちょうせん するよ。' },
-    { t: '神社で“崩し方”を 1つ 教わる', p: '神社は 一本道に ならんでいる。1つの 神社で、三角形の 崩し方（考え方）を 1つ。お手本を 見る → ためし → 本番（初級から）。ぜんぶ とくと カードが もらえて、次の 神社へ。' },
+    { t: '神社で“崩し方”を 1つ 教わる', p: '神社は 一本道に ならんでいる。1つの 神社で、三角形の 崩し方（考え方）を 1つ。お手本 → ためし → 本番（初級から）。初級と 中級を とくと カードが もらえて 次の 神社へ。ぜんぶ とくと 金の しるし。' },
     { t: '点を うごかして たしかめる', p: '黄色い 点は 指で うごかせる。うごかすと「かわる もの（青）」と「かわらない もの（赤）」が 出る。かわらない ものが、答えへの 手がかり。' },
     { t: '補助線を ひく', p: '「補助線」を おして、点を 2つ タップすると 線が ひける（1問 3本まで・けせる）。うまい 線 1本で、図が 知っている 形に 分かれる。' },
     { t: '数字キーで 答える', p: '答えは 整数か 分数（「9／4」の ように。約分 しなくても 正解）。まちがえても 何回でも OK。こまったら フクロウ神主の ヒント（使うと ★が へる）。' }

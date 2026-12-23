@@ -377,3 +377,12 @@ html[data-kyu-theme="bright"] .intro-actions .btn.small { min-height: 42px; font
   .chip { font-size: 15px; } .chip em { font-size: 13px; } .chip i { font-size: 18px; }
   .modal .sheet.intro-sheet { max-width: 620px; }
 }
+
+/* ---------- 金の しるし（その 神社の 本番を ぜんぶ クリア） ---------- */
+.stop.gold .stop-no { background: linear-gradient(135deg, #FFE27A, #E0A800); color: #5A3F00; border-color: #8A6400; }
+.pin .pin-gold { display: inline-block; margin-left: 6px; background: linear-gradient(135deg, #FFE27A, #E8B21A); color: #5A3F00; border: 1.5px solid #8A6400; border-radius: 999px; padding: 0 7px; font-size: 11.5px; font-weight: 900; white-space: nowrap; }
+.tcard-body em { display: block; margin-top: 3px; font-style: normal; font-size: 12px; font-weight: 800; }
+.tcard-body em.gold-mark { display: inline-block; background: linear-gradient(135deg, #FFE27A, #E8B21A); color: #5A3F00; border: 1.5px solid #8A6400; border-radius: 999px; padding: 1px 9px; }
+.tcard-body em.gold-todo { color: var(--sumi-2); }
+.tcard.gold { box-shadow: 0 4px 0 #8A6400, 0 0 0 3px #F1C744; border-color: #8A6400; border-left-color: var(--tc); }
+.tcard.gold .tcard-art i { border-color: #8A6400; color: #5A3F00; background: #FFE27A; }
