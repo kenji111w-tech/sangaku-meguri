@@ -5,6 +5,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var K = window.KyuppoBrand = window.KyuppoBrand || {};
   function kyuSay(t, o) { try { var k = window.KyuppoBrand; if (k && k.say) k.say(t, o); } catch (e) {} }
+  /* 音（js/sound.js。読めなくても ゲームは 動く） */
+  var Snd = window.SangakuSound || { setScene: function () {}, setMusic: function () {}, setSfx: function () {}, sfx: function () {}, jingle: function () {}, sinceSfx: function () { return 1e9; } };
   var REDUCE = false;
   try { REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
@@ -20,6 +22,9 @@
   save.daily = save.daily && typeof save.daily === 'object' ? save.daily : null;
   var settings = obj(store.get('settings', null));
   function persist() { store.set('save', save); }
+  if (settings.music === undefined) settings.music = true;
+  if (settings.sfx === undefined) settings.sfx = true;
+  Snd.setMusic(settings.music !== false); Snd.setSfx(settings.sfx !== false);
 
   var TOTAL = D.mains.length * 3;
   function starOf(id) { var n = save.stars[id]; return n === 1 || n === 2 || n === 3 ? n : 0; }
@@ -73,9 +78,25 @@
     });
   }
 
+  /* ---------- 曲の 場面：タイトル・道のり・神社＝map／問題＝think／お手本＝intro（第2部は 2 つき） ---------- */
+  function partNo(c) { return c && c.part !== D.parts[0].id ? '2' : ''; }
+  function music() {
+    var s = 'map';
+    if (!$('intro').hidden && IN.ch) s = 'intro' + partNo(IN.ch);
+    else if (cur === 'play' && P) s = 'think' + partNo(P.chapter);
+    else if (cur === 'shrine') s = 'map' + partNo(shrineCh);
+    Snd.setScene(s);
+  }
+  function refreshSound() {
+    var m = $('btn-music'), f = $('btn-sfx');
+    m.setAttribute('aria-pressed', settings.music ? 'true' : 'false'); m.textContent = '音楽 ' + (settings.music ? 'オン' : 'オフ');
+    f.setAttribute('aria-pressed', settings.sfx ? 'true' : 'false'); f.textContent = '効果音 ' + (settings.sfx ? 'オン' : 'オフ');
+  }
+
   /* ---------- 画面の 切りかえ ---------- */
   var SCREENS = ['title', 'map', 'shrine', 'play', 'book'], cur = 'title';
   function show(name) {
+    if (cur !== name) Snd.sfx('nav');
     cur = name;
     if (name !== 'play') $('clear').hidden = true;
     SCREENS.forEach(function (n) { $('scr-' + n).hidden = n !== name; });
@@ -83,6 +104,7 @@
     if (name === 'map') refreshMap();
     if (name === 'book') refreshBook();
     if (name === 'play') { resizeFig(); loop(); }
+    music();
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
@@ -100,7 +122,11 @@
     for (var i = 0; i < D.chapters.length; i++) if (!hasCard(D.chapters[i])) return D.chapters[i];
     return null;
   }
+  var openSeen = -1;
   function refreshMap() {
+    var nOpen = D.chapters.filter(chOpen).length;
+    if (openSeen >= 0 && nOpen > openSeen) setTimeout(function () { Snd.sfx('unlock'); }, 350);      // 神社が ひらいた
+    openSeen = nOpen;
     $('map-stars').textContent = '★ ' + totalStars() + ' / ' + TOTAL;
     var now = currentChapter(), html = '';
     D.parts.forEach(function (pt) {
@@ -277,7 +303,7 @@
     if (a === b) return false;
     if (aux.length >= D.MAX_LINES) { msg('補助線は 3本まで。1本 けしてから ひこう', true); return false; }
     for (var i = 0; i < aux.length; i++) if (sameLine(aux[i], [a, b])) { msg('その 線は もう ひいてあるよ'); return false; }
-    aux.push([a, b]);
+    aux.push([a, b]); Snd.sfx('line');
     if (hintsUsed && P.hintLines.some(function (h) { return sameLine(h, [a, b]); })) msg('いい 線！');
     return true;
   }
@@ -286,9 +312,9 @@
     if (!auxMode && aux.length >= D.MAX_LINES) { msg('補助線は 3本まで。1本 けしてから ひこう', true); return; }
     auxMode = !auxMode; sel = null; refreshTools();
   }
-  function undoAux() { if (!aux.length || done) return; aux.pop(); sel = null; refreshTools(); }
+  function undoAux() { if (!aux.length || done) return; aux.pop(); sel = null; Snd.sfx('erase'); refreshTools(); }
   function tapPoint(name) {
-    if (!sel) sel = name;
+    if (!sel) { sel = name; Snd.sfx('select'); }
     else if (sel === name) sel = null;
     else { addAux(sel, name); sel = null; if (aux.length >= D.MAX_LINES) auxMode = false; }
     refreshTools();
@@ -297,7 +323,7 @@
   /* ヒント */
   function useHint() {
     if (done || hintsUsed >= 3) return;
-    hintsUsed++; hintTab = hintsUsed - 1;
+    hintsUsed++; hintTab = hintsUsed - 1; Snd.sfx('hint');
     if (!solved(P.id)) { save.hints[P.id] = hintsUsed; persist(); }
     refreshTools();
   }
@@ -306,6 +332,7 @@
   function pressKey(k) {
     if (done) return;
     if (clearOnKey) { input = ''; clearOnKey = false; }
+    Snd.sfx(k === 'del' ? 'del' : 'key');
     if (k === 'del') input = input.slice(0, -1);
     else if (k === '/') { if (input.length && input.indexOf('/') < 0 && input.length < 8) input += '/'; }
     else if (/^\d$/.test(k)) {
@@ -317,11 +344,12 @@
   }
   function submit() {
     if (done) return;
+    Snd.sfx('submit');
     var a = G.parseAnswer(input);
-    if (!a) { msg(input ? '分数は「9/4」のように 入れてね' : '数字キーで 答えを 入れてね', true); if (input) wrongShake(); return; }
+    if (!a) { msg(input ? '分数は「9/4」のように 入れてね' : '数字キーで 答えを 入れてね', true); Snd.sfx(input ? 'wrong' : 'submit'); if (input) wrongShake(); return; }
     if (G.sameFraction(a, P.ans)) correct();
     else {
-      wrong++;
+      wrong++; Snd.sfx('wrong');
       if (practice) { hintTab = Math.min(2, wrong); refreshTools(); msg('おしい！ 下の ヒントを 見てみよう', true); }
       else msg(wrong >= 3 && hintsUsed < 3 ? 'ちがうみたい。ヒントも 使えるよ' : 'ちがうみたい。もう いちど！', true);
       wrongShake();
@@ -347,6 +375,8 @@
     persist();
     refreshTools(); updateWatch();
     $('sei').hidden = false;
+    Snd.jingle('correct');
+    if (newCard || newGold) setTimeout(function () { Snd.jingle(newGold ? 'gold' : 'card'); }, REDUCE ? 300 : 900);
     kyuSay(newCard ? 'やったー！「' + c.tech + '」の カードだ' : newGold ? 'ぜんぶ クリア！ 金の しるしだ' : practice ? 'できた！ つぎは 本番だよ' : stars === 3 ? '正解！ ひらめいたね〜' : '正解！ やったね', { pos: 'top', ms: 1800 });
     var gClear = Gm;
     setTimeout(function () { if (done && cur === 'play') openClear(stars, newCard, gClear, newGold); }, REDUCE ? 150 : 750);
@@ -479,10 +509,10 @@
     var h = done ? null : nearest(pos, function (q, n) { return q.d && P.handles[n]; }, 34);
     var tp = auxMode && !done ? nearest(pos, function (q) { return q.tap !== 0; }, 30) : null;
     if (auxMode && tp) { drag = { tap: tp, x: pos.x, y: pos.y, name: h === tp ? h : null, id: e.pointerId, moved: false }; if (drag.name) { var s0 = T().toS(Gm.P[h]); drag.ox = pos.x - s0.x; drag.oy = pos.y - s0.y; } }
-    else if (h) { var s1 = T().toS(Gm.P[h]); drag = { name: h, ox: pos.x - s1.x, oy: pos.y - s1.y, id: e.pointerId, moved: true }; grab = h; touched = true; cv.style.cursor = 'grabbing'; dirty = true; updateWatch(); }
+    else if (h) { var s1 = T().toS(Gm.P[h]); drag = { name: h, ox: pos.x - s1.x, oy: pos.y - s1.y, id: e.pointerId, moved: true }; grab = h; touched = true; cv.style.cursor = 'grabbing'; dirty = true; updateWatch(); Snd.sfx('grab'); }
     else {
       drag = { pan: true, x: pos.x, y: pos.y, px: view.panX, py: view.panY, id: e.pointerId };
-      if (!P.movable && !auxMode && !done && view.zoom <= 1 && nearest(pos, function () { return true; }, 30)) msg('この 図は うごかない（形が 1つに 決まる）');
+      if (!P.movable && !auxMode && !done && view.zoom <= 1 && nearest(pos, function () { return true; }, 30)) { msg('この 図は うごかない（形が 1つに 決まる）'); Snd.sfx('fixed'); }
     }
   });
   cv.addEventListener('pointermove', function (e) {
@@ -500,7 +530,7 @@
       if (Math.hypot(pos.x - drag.x, pos.y - drag.y) < 9) return;
       drag.moved = true;                               // 補助線モードでも 黄色い 点は ひきずれば うごく
       if (!drag.name) { drag = null; return; }
-      grab = drag.name; touched = true;
+      grab = drag.name; touched = true; Snd.sfx('grab');
     }
     if (drag.name && drag.moved) dragTo(pos);
   });
@@ -510,6 +540,7 @@
     if (pinch) { if (nPtr < 2) pinch = null; drag = null; return; }
     if (drag && drag.id === e.pointerId) {
       if (drag.tap && !drag.moved && e.type === 'pointerup') tapPoint(drag.tap);
+      else if (drag.name && drag.moved) Snd.sfx('release');
       drag = null; grab = null; cv.style.cursor = ''; dirty = true;
     }
   }
@@ -539,7 +570,7 @@
       var e = document.createElement('span'); e.className = 'chip ' + (wt.same ? 'same' : 'chg');
       e.innerHTML = '<em>' + (wt.same ? 'かわらない' : 'かわる') + '</em><b></b><i></i>'; e.querySelector('b').textContent = wt.t; wb.appendChild(e);
     });
-    $('intro').hidden = false;
+    $('intro').hidden = false; music();
     sizeIntro(); introButtons(); renderIntro();
     $('intro-go').focus();
     cancelAnimationFrame(IN.raf); IN.last = 0;
@@ -605,7 +636,7 @@
   function markSeen() { if (!save.seen[IN.ch.id]) { save.seen[IN.ch.id] = true; persist(); } }
   function closeIntro(goPractice) {
     var c = IN.ch; cancelAnimationFrame(IN.raf);
-    markSeen(); $('intro').hidden = true;
+    markSeen(); $('intro').hidden = true; music();
     var pr = D.practiceOf(c.id);
     if (goPractice && pr) startProblem(pr, 'shrine');
     else if (cur === 'shrine') openShrine(c);
@@ -615,6 +646,7 @@
   $('intro-again').addEventListener('click', function () { IN.t = 0; IN.idx = 0; IN.done = false; IN.capI = -1; IN.last = 0; introButtons(); renderIntro(); });
   $('intro-step').addEventListener('click', function () {
     if (IN.idx < IN.it.scenes.length - 1) IN.idx++;
+    Snd.sfx('step');
     if (IN.idx >= IN.it.scenes.length - 1) { IN.done = true; markSeen(); }
     introButtons(); renderIntro();
   });
@@ -635,6 +667,13 @@
   /* 指・マウスで おした ボタンには フォーカスを のこさない（そのあとの Enter は「こたえる」に する） */
   function tool(id, f) { $(id).addEventListener('click', function (e) { if (e.detail > 0) this.blur(); f(); }); }
   tool('btn-aux', toggleAux); tool('btn-undo', undoAux); tool('btn-hint', useHint); tool('btn-ok', submit);
+  $('btn-music').addEventListener('click', function () { settings.music = !settings.music; store.set('settings', settings); Snd.setMusic(settings.music); Snd.sfx('toggle'); refreshSound(); });
+  $('btn-sfx').addEventListener('click', function () { settings.sfx = !settings.sfx; store.set('settings', settings); Snd.setSfx(settings.sfx); Snd.sfx('toggle'); refreshSound(); });
+  /* ボタン全般：ほかの 音が 鳴らなかった ときだけ「こつ」 */
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('button') : null; if (b && !b.disabled && Snd.sinceSfx() > 60) Snd.sfx('btn'); });
+  /* iPhone：ダブルタップ・つまむ 動きで ページごと 大きく ならない（図の 拡大は 図の 中で する） */
+  document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
   $('p-keys').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('.key') : null; if (b) { if (e.detail > 0) b.blur(); pressKey(b.getAttribute('data-k')); } });
   $('clear-next').addEventListener('click', function () {
     var nx = nextProblem(); $('clear').hidden = true;
@@ -779,6 +818,7 @@
     pos: function (name) { var r = cv.getBoundingClientRect(), s = T().toS(Gm.P[name]); return { x: r.left + s.x, y: r.top + s.y }; },
     check: function () { return { ans: P.answer(Gm), want: P.ans[0] / P.ans[1], givens: P.givens.map(function (gv) { return { t: gv.t, got: gv.f(Gm), v: gv.v }; }) }; },
     aux: function () { return aux.slice(); }, auxMode: function () { return auxMode; }, sel: function () { return sel; },
+    sound: function () { return window.SangakuSound ? window.SangakuSound.debug() : null; },
     hints: function () { return hintsUsed; }, input: function () { return input; }, done: function () { return done; },
     view: function () { return { zoom: view.zoom, panX: view.panX, panY: view.panY }; },
     save: function () { return JSON.parse(JSON.stringify(save)); },
@@ -789,5 +829,5 @@
     introSeek: function (t) { IN.t = Math.min(t, IN.total - 0.01); IN.done = false; renderIntro(); }
   };
 
-  refreshTitle();
+  refreshTitle(); refreshSound(); music();
 })();

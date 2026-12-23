@@ -27,4 +27,4 @@
     { id: 'sangaku-meguri', name: 'キュッポの算額めぐり', prefix: ['sangaku-meguri.'] },
 ```
 
-使っている キー：`sangaku-meguri.save`（★・ヒントの 回数・ためし・お手本を 見たか・崩し方カード・今日の算額。問題 id・章 id ごとなので 第2部・第3部を 足しても この 1行の ままで よい）、`sangaku-meguri.settings`（遊び方を 見たか）。
+使っている キー：`sangaku-meguri.save`（★・ヒントの 回数・ためし・お手本を 見たか・崩し方カード・今日の算額。問題 id・章 id ごとなので 第2部・第3部を 足しても この 1行の ままで よい）、`sangaku-meguri.settings`（遊び方を 見たか・音楽と 効果音の オンオフ）。

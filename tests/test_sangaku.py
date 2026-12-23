@@ -59,12 +59,33 @@ def seed_js(save=None):
     if save is not None: s += "localStorage.setItem('sangaku-meguri.save', %r);" % save
     return "try{ if(!sessionStorage.getItem('__seed')){ " + s + " sessionStorage.setItem('__seed','1'); } }catch(e){}"
 
-def open_page(b, kit='local', query='', w=360, h=780, seen=True, mobile=True, dpr=1, save=None, reduce=True):
+# にせものの AudioContext（音の 部品が いくつ 作られたかを 数える。時計は 本物の 時間で 進む）
+MOCK_AUDIO = """(() => {
+  const A = window.__audio = { ctx: 0, osc: 0, gain: 0, src: 0, state: 'none' };
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
+  const node = (extra) => Object.assign({ connect() {}, disconnect() {}, start() {}, stop() {} }, extra || {});
+  class FakeCtx {
+    constructor() { A.ctx++; this.state = 'suspended'; A.state = this.state; this.sampleRate = 8000; this.destination = node(); this._t0 = performance.now(); }
+    get currentTime() { return (performance.now() - this._t0) / 1000; }
+    resume() { this.state = 'running'; A.state = this.state; return Promise.resolve(); }
+    suspend() { this.state = 'suspended'; A.state = this.state; return Promise.resolve(); }
+    createOscillator() { A.osc++; return node({ type: 'sine', frequency: param() }); }
+    createGain() { A.gain++; return node({ gain: param() }); }
+    createBiquadFilter() { return node({ type: 'lowpass', frequency: param(), Q: param() }); }
+    createDynamicsCompressor() { return node(); }
+    createBuffer(c, n) { return { getChannelData() { return new Float32Array(n); } }; }
+    createBufferSource() { A.src++; return node({ buffer: null }); }
+  }
+  window.AudioContext = FakeCtx; window.webkitAudioContext = FakeCtx;
+})();"""
+
+def open_page(b, kit='local', query='', w=360, h=780, seen=True, mobile=True, dpr=1, save=None, reduce=True, audio=False):
     ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, has_touch=mobile, is_mobile=mobile,
                         locale='ja-JP', timezone_id='Asia/Tokyo', reduced_motion='reduce' if reduce else 'no-preference')
     if kit == 'off': ctx.route(KIT.PATTERN, lambda r: r.abort())
     else: ctx.route(KIT.PATTERN, KIT._sync_handler)
     if seen: ctx.add_init_script(seed_js(save))
+    if audio: ctx.add_init_script(MOCK_AUDIO)
     pg = ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -502,6 +523,97 @@ with sync_playwright() as p:
             sg(pg, "open('c12b')"); pg.wait_for_timeout(200); pg.screenshot(path=str(SHOTS / 'problem_part2_box.png'))
             sg(pg, "show('title')"); r = rects(pg, ['#btn-start', '#btn-daily', '#btn-howto']); ok(r[2][3] <= h, '360x780 タイトル：はじめる・今日の算額・遊び方が 最初の 画面に 入る', r)
         ok(not errs, tag + ' エラー 0', errs); ctx.close()
+
+    print('[13] 音：音楽と 効果音（設定の 保存・オンオフ・場面ごとの 曲・ジングル）')
+    snd = lambda pg: sg(pg, 'sound()')
+    au = lambda pg: pg.evaluate('window.__audio')
+    ctx, pg, errs = open_page(b, audio=True, save=ALL_SEEN)
+    info = pg.evaluate('SangakuSound.info()')
+    ok(sorted(info['tracks']) == ['intro', 'intro2', 'map', 'map2', 'think', 'think2'] and all(55 <= t['len'] <= 65 and t['notes'] >= 40 for t in info['tracks'].values()), '曲は 6つ（道のり・問題・お手本 × 第1部／第2部）。どれも 約1分で ループ', info['tracks'])
+    ok(0.5 <= info['fade'] <= 1 and info['maxMusic'] <= 32 and info['maxSfx'] <= 12, '切りかえは 0.5〜1秒の クロスフェード・同時に 鳴る 数に 上限', info)
+    ok(info['tracks']['think']['vol'] < info['tracks']['map']['vol'] and info['tracks']['think']['notes'] < info['tracks']['map']['notes'] < info['tracks']['intro']['notes'], '問題の 曲は 音が 少なく 小さい（考える じゃまを しない）')
+    ok(info['tracks']['map2']['notes'] != info['tracks']['map']['notes'] and info['tracks']['think2']['notes'] != info['tracks']['think']['notes'], '第2部の 曲は 第1部と ちがう（楽器・調を かえた）')
+    need = ['grab', 'release', 'fixed', 'line', 'erase', 'key', 'del', 'submit', 'wrong', 'hint', 'step', 'unlock', 'nav', 'btn']
+    ok(all(n in info['sfx'] for n in need) and sorted(info['jingles']) == ['card', 'correct', 'gold'], '効果音 %d しゅるい・ジングル 3つ（正解・カード・金の しるし）' % len(info['sfx']), info['sfx'])
+    # 本物の 音の 計算（音は 出さない）：無音でも 音割れでも ないこと
+    rr_ = pg.evaluate("""async () => { const S = SangakuSound, I = S.info(), out = { t: {}, j: {}, s: {} };
+      for (const k of Object.keys(I.tracks)) out.t[k] = await S.render('track', k, 16);
+      for (const k of I.jingles) out.j[k] = await S.render('jingle', k, 4.5);
+      for (const k of I.sfx) out.s[k] = await S.render('sfx', k, 1.2);
+      return out; }""")
+    if rr_['t']['map'] is None: print('      （OfflineAudioContext が ないので 音の 計算は とばす）')
+    else:
+        bad = [(k, v) for grp in rr_.values() for k, v in grp.items() if v.get('err') or v['bad'] or not (0.004 < v['peak'] < 0.98)]
+        ok(not bad, '曲 6・ジングル 3・効果音 %d を 本物の WebAudio で 計算：無音・音割れ・エラーなし' % len(rr_['s']), bad)
+        print('      曲の 大きさ（peak / rms）：' + '　'.join('%s %.2f/%.3f' % (k, v['peak'], v['rms']) for k, v in rr_['t'].items()))
+        print('      ジングル：' + '　'.join('%s %.2f（%.1f秒）' % (k, v['peak'], v['soundSec']) for k, v in rr_['j'].items()))
+        ok(rr_['t']['think']['rms'] < rr_['t']['map']['rms'] and rr_['t']['think']['rms'] < rr_['t']['intro']['rms'], '問題の 曲は ほかの 曲より 小さい（計算した 音量で）', rr_['t'])
+        ok(all(v['soundSec'] < 1.3 for v in rr_['s'].values()) and sum(1 for v in rr_['s'].values() if v['soundSec'] < 0.3) >= 10 and rr_['j']['correct']['soundSec'] < rr_['j']['card']['soundSec'] < rr_['j']['gold']['soundSec'] < 4.2, '効果音は みじかい（どれも 1.3秒 未満・ほとんどは 0.3秒 未満）・ジングルは 正解 ＜ カード ＜ 金の しるし の 順に 長い', {k: v['soundSec'] for k, v in list(rr_['s'].items()) + list(rr_['j'].items())})
+        ok(max(v['peak'] for v in rr_['s'].values()) <= max(v['peak'] for v in rr_['j'].values()) + 0.05, '効果音は ジングルより 大きく ない')
+    pg.wait_for_timeout(500); d = snd(pg); a0 = au(pg)
+    ok(not d['started'] and d['playing'] is None and a0['ctx'] == 0 and a0['osc'] == 0, '最初の タップまで 音は 鳴らさない（AudioContext も 作らない）', (d, a0))
+    ok(pg.inner_text('#btn-music') == '音楽 オン' and pg.inner_text('#btn-sfx') == '効果音 オン' and pg.get_attribute('#btn-music', 'aria-pressed') == 'true', 'タイトルに「音楽 オン／オフ」「効果音 オン／オフ」が べつべつに ある（はじめは オン）')
+    pg.click('#btn-howto'); pg.wait_for_timeout(700); d = snd(pg); a1 = au(pg)
+    ok(d['started'] and d['state'] == 'running' and d['playing'] == 'map' and a1['ctx'] == 1 and a1['osc'] > 0, '最初の タップで 鳴りはじめる（タイトルの 曲 map）', (d, a1))
+    pg.click('#tut-skip'); pg.wait_for_timeout(900); a2 = au(pg); ok(a2['osc'] > a1['osc'], '曲が 鳴りつづける（音が 予約されて いく）', (a1, a2))
+    def scene_is(want, msg):
+        pg.wait_for_timeout(150); d = snd(pg); ok(d['scene'] == want and d['playing'] == want, msg + ' → ' + want, d)
+    pg.click('#btn-start'); scene_is('map', '道のり')
+    pg.click('#pin-c1'); scene_is('map', '神社（第1部）')
+    pg.click('#ema-anim'); scene_is('intro', 'お手本アニメ')
+    pg.click('#intro-step'); ok('step' in snd(pg)['log'], 'お手本の コマ送りに 効果音')
+    pg.click('#intro-go'); scene_is('think', 'ためし・問題（静かな 曲）')
+    sg(pg, "open('c2a')"); lg0 = len(snd(pg)['log']); drag(pg, 'A', 40, 0); lg = snd(pg)['log'][lg0:]
+    ok('grab' in lg and 'release' in lg, '点を つかむ・はなす 音', lg)
+    sg(pg, "open('c5b')"); x, y = pos(pg, 'A'); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.up(); ok(snd(pg)['log'][-1] == 'fixed', '動かせない 点は「ポコッ」', snd(pg)['log'][-3:])
+    pg.click('#btn-aux'); tap(pg, 'A'); tap(pg, 'M'); ok('line' in snd(pg)['log'][-3:], '補助線を ひく 音', snd(pg)['log'][-4:])
+    pg.wait_for_timeout(80); pg.click('#btn-undo'); ok(snd(pg)['log'][-1] == 'erase', '補助線を けす 音')
+    pg.wait_for_timeout(80); pg.click('#btn-hint'); ok(snd(pg)['log'][-1] == 'hint', 'ヒントを ひらく 音')
+    pg.wait_for_timeout(80); pg.click('.key[data-k="7"]'); ok(snd(pg)['log'][-1] == 'key', '数字キーの 音'); pg.wait_for_timeout(80); pg.click('.key[data-k="del"]'); ok(snd(pg)['log'][-1] == 'del', '「けす」の 音')
+    pg.wait_for_timeout(80); type_answer(pg, '7'); pg.wait_for_timeout(80); pg.click('#btn-ok'); ok(snd(pg)['log'][-2:] == ['submit', 'wrong'] and snd(pg)['jingles'] == [], 'こたえる → まちがい：やさしい 音（ジングルは 鳴らない）', snd(pg)['log'][-3:])
+    pg.wait_for_timeout(80); solve(pg, 'c1a'); ok(snd(pg)['jingles'] == ['correct'], '正解：鈴と 太鼓の ジングル', snd(pg)['jingles'])
+    solve(pg, 'c1b'); pg.wait_for_timeout(1300); ok(snd(pg)['jingles'][-2:] == ['correct', 'card'], 'カードを もらう：晴れやかな ジングル', snd(pg)['jingles'])
+    lg0 = len(snd(pg)['log']); pg.click('#clear-back'); pg.wait_for_timeout(700); lg = snd(pg)['log'][lg0:]
+    ok('nav' in lg and 'unlock' in lg, '画面の 切りかえの 音・神社が ひらく 音', lg); scene_is('map', '道のりに もどる')
+    solve(pg, 'c1c'); pg.wait_for_timeout(1300); ok(snd(pg)['jingles'][-2:] == ['correct', 'gold'], '金の しるし：もう一段 はなやかな ジングル', snd(pg)['jingles'])
+    sg(pg, "show('book')"); pg.wait_for_timeout(100); lg0 = len(snd(pg)['log']); pg.click('#btn-book-back'); pg.wait_for_timeout(50); ok(snd(pg)['log'][lg0:] != [], 'ボタンを おすと 何か 音が する', snd(pg)['log'][lg0:])
+    sg(pg, "openShrine('c7')"); scene_is('map2', '第2部の 神社（曲が かわる）')
+    sg(pg, "openIntro('c7')"); scene_is('intro2', '第2部の お手本'); pg.click('#intro-skip'); scene_is('map2', 'お手本を とじる')
+    sg(pg, "open('c7a')"); scene_is('think2', '第2部の 問題')
+    sg(pg, "show('title')"); scene_is('map', 'タイトル')
+    # タブが 見えない 間は 止める
+    pg.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}); document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(200); d = snd(pg); a3 = au(pg)
+    pg.wait_for_timeout(700); ok(d['state'] == 'suspended' and d['playing'] is None and au(pg)['osc'] == a3['osc'], 'タブが 見えない 間は 止まる（新しい 音を 作らない）', (d, a3, au(pg)))
+    pg.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:()=>false}); document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(700); d = snd(pg)
+    ok(d['state'] == 'running' and d['playing'] == 'map' and au(pg)['osc'] > a3['osc'], '見えるように なると また 鳴る', d)
+    # 音楽 オフ
+    pg.click('#btn-music'); pg.wait_for_timeout(2700); a4 = au(pg); d = snd(pg)
+    ok(pg.inner_text('#btn-music') == '音楽 オフ' and pg.get_attribute('#btn-music', 'aria-pressed') == 'false' and d['playing'] is None and not d['music'], '「音楽 オフ」で 曲が 止まる', d)
+    st = pg.evaluate("JSON.parse(localStorage.getItem('sangaku-meguri.settings'))"); ok(st.get('music') is False and st.get('sfx') is True and st.get('tutDone') is True, '設定は sangaku-meguri.settings に 保存（音楽 オフ・効果音 オン）', st)
+    pg.wait_for_timeout(900); ok(au(pg)['osc'] == a4['osc'], '曲の 音は もう 作られない', (a4, au(pg)))
+    sg(pg, "open('c1a')"); pg.wait_for_timeout(200); ok(snd(pg)['playing'] is None, '場面が かわっても 曲は 鳴らない')
+    pg.click('.key[data-k="3"]'); pg.wait_for_timeout(100); ok(snd(pg)['log'][-1] == 'key' and au(pg)['osc'] > a4['osc'], '音楽が オフでも 効果音は 鳴る', snd(pg)['log'][-2:])
+    sg(pg, "show('title')"); pg.wait_for_timeout(100); pg.click('#btn-sfx'); pg.wait_for_timeout(200); n0 = len(snd(pg)['log']); a5 = au(pg)
+    ok(pg.inner_text('#btn-sfx') == '効果音 オフ' and not snd(pg)['sfx'], '「効果音 オフ」')
+    sg(pg, "open('c1a')"); pg.click('.key[data-k="3"]'); pg.click('#btn-hint'); solve(pg, 'c1a'); pg.wait_for_timeout(300)
+    ok(len(snd(pg)['log']) == n0 and snd(pg)['jingles'][-1] == 'gold' and au(pg)['osc'] == a5['osc'], '効果音 オフ：キー・ヒント・正解でも 何も 鳴らない', (snd(pg)['log'][n0:], a5, au(pg)))
+    pg.reload(); pg.wait_for_timeout(400); d = snd(pg)
+    ok(pg.inner_text('#btn-music') == '音楽 オフ' and pg.inner_text('#btn-sfx') == '効果音 オフ' and not d['music'] and not d['sfx'], '開き直しても 設定は そのまま（両方 オフ）', d)
+    pg.click('#btn-music'); pg.wait_for_timeout(600); d = snd(pg); ok(pg.inner_text('#btn-music') == '音楽 オン' and d['playing'] == 'map' and pg.evaluate("JSON.parse(localStorage.getItem('sangaku-meguri.settings')).music") is True, '「音楽 オン」に もどすと すぐ 鳴る・保存される', d)
+    ok(not errs, '音：エラー 0', errs); ctx.close()
+    for (w, h, mobile) in ((360, 780, True), (390, 844, True), (320, 568, True), (768, 1024, True), (1280, 800, False), (1920, 1080, False)):
+        ctx, pg, errs = open_page(b, w=w, h=h, mobile=mobile)
+        r = rects(pg, ['#btn-music', '#btn-sfx', '.title-logo', '#btn-start', '.hero'])
+        okk = all(x and x[0] >= 0 and x[2] <= w for x in r[:2]) and not overlap(r[0], r[1]) and not overlap(r[0], r[2]) and not overlap(r[1], r[2]) and not overlap(r[1], r[3]) and r[0][3] - r[0][1] >= 28 and r[1][2] - r[1][0] >= 60
+        ok(okk and pg.evaluate('document.documentElement.scrollWidth') <= w, '%dx%d タイトルの 音ボタンが はみ出さない・名前や ボタンに 重ならない' % (w, h), r)
+        ctx.close()
+    ctx, pg, errs = open_page(b)            # 本物の AudioContext（ヘッドレス）でも エラーに ならない
+    pg.click('#btn-start'); pg.click('#pin-c1'); pg.click('#intro-skip') if pg.is_visible('#intro') else None; solve(pg, 'c1p'); pg.wait_for_timeout(600)
+    ok(not errs and snd(pg)['supported'], '本物の AudioContext でも エラー 0（状態：%s）' % snd(pg)['state'], errs); ctx.close()
+    ctx = b.new_context(viewport={'width': 360, 'height': 780}); ctx.route(KIT.PATTERN, KIT._sync_handler)
+    ctx.add_init_script("delete window.AudioContext; delete window.webkitAudioContext; window.AudioContext = undefined; window.webkitAudioContext = undefined;" + seed_js(ALL_SEEN))
+    pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(BASE); pg.wait_for_timeout(300)
+    pg.click('#btn-start'); solve(pg, 'c1a'); ok(not errs and not snd(pg)['supported'] and sg(pg, 'save()')['stars'].get('c1a') == 3, '音が 使えない ブラウザでも ふつうに 遊べる', errs); ctx.close()
 
     print('[12] 遊び方・タイトル（説明）')
     ctx, pg, errs = open_page(b, seen=False, reduce=False)

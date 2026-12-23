@@ -42,7 +42,8 @@ html[data-kyu-theme="bright"] .btn, html[data-kyu-theme="bright"] .iconbtn, html
   display: flex; flex-direction: column; align-items: stretch; gap: 12px;
 }
 #other-games-slot:empty { display: none; }
-.hero { height: clamp(110px, 21vh, 250px); margin: 0 -18px; position: relative; overflow: hidden; }
+#scr-title { --hero-h: clamp(110px, 21vh, 250px); }
+.hero { height: var(--hero-h); margin: 0 -18px; position: relative; overflow: hidden; }
 .hero-bg { display: block; width: 100%; height: 100%; }
 .hero-kyuppo { position: absolute; left: 50%; bottom: 3%; height: 46%; transform: translateX(-118%); }
 .hero-owl { position: absolute; right: 5%; bottom: 2%; height: 38%; }
@@ -212,7 +213,7 @@ html[data-kyu-theme="bright"] .p-ans .btn { min-height: 50px; font-size: 18px; l
 
 /* ---------- 低い・せまい 画面 ---------- */
 @media (max-height: 700px) {
-  .hero { height: clamp(84px, 15vh, 180px); }
+  #scr-title { --hero-h: clamp(84px, 15vh, 180px); }
   .title-logo span { font-size: 46px; }
   .lead { font-size: 14px; line-height: 1.5; }
   .wrap { gap: 9px; }
@@ -221,7 +222,7 @@ html[data-kyu-theme="bright"] .p-ans .btn { min-height: 50px; font-size: 18px; l
   .key { min-height: 42px; }
 }
 @media (max-height: 600px) {
-  .hero { height: 64px; }
+  #scr-title { --hero-h: 64px; }
   .title-logo span { font-size: 38px; margin-top: 3px; }
   .lead { font-size: 13px; }
   .key { min-height: 38px; font-size: 21px; }
@@ -389,3 +390,13 @@ html[data-kyu-theme="bright"] .intro-actions .btn.small { min-height: 42px; font
 
 .book-part { font-size: 16px; font-weight: 900; margin: 6px 2px -4px; display: flex; align-items: center; gap: 8px; }
 .book-part b { background: var(--sumi); color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 13px; letter-spacing: .08em; }
+
+/* ---------- 音の 設定（タイトルの 絵の 右上に 小さく） ---------- */
+#scr-title { position: relative; }
+.snd-row { display: flex; gap: 6px; justify-content: flex-end; height: 34px; margin: calc(-6px - var(--hero-h)) -8px calc(var(--hero-h) - 40px) 0; position: relative; z-index: 2; }
+.snd { height: 32px; padding: 0 11px; border-radius: 999px; border: 2px solid var(--sumi); background: #fff; font-size: 12.5px; font-weight: 900; box-shadow: 0 2px 0 var(--sumi); touch-action: manipulation; white-space: nowrap; }
+.snd[aria-pressed="false"] { background: #E4DCCB; color: #7d7468; border-color: #8f867a; box-shadow: 0 2px 0 #8f867a; }
+.snd:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--sumi); }
+.snd:focus-visible { outline: 3px solid var(--kyu-key); outline-offset: 2px; }
+html { touch-action: manipulation; }            /* iPhone：ダブルタップで 大きく ならない */
+@media (max-height: 600px) { .snd-row { height: 30px; margin-top: calc(-4px - var(--hero-h)); margin-bottom: calc(var(--hero-h) - 34px); } .snd { height: 28px; font-size: 11.5px; padding: 0 9px; } }
