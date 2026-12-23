@@ -386,3 +386,6 @@ html[data-kyu-theme="bright"] .intro-actions .btn.small { min-height: 42px; font
 .tcard-body em.gold-todo { color: var(--sumi-2); }
 .tcard.gold { box-shadow: 0 4px 0 #8A6400, 0 0 0 3px #F1C744; border-color: #8A6400; border-left-color: var(--tc); }
 .tcard.gold .tcard-art i { border-color: #8A6400; color: #5A3F00; background: #FFE27A; }
+
+.book-part { font-size: 16px; font-weight: 900; margin: 6px 2px -4px; display: flex; align-items: center; gap: 8px; }
+.book-part b { background: var(--sumi); color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 13px; letter-spacing: .08em; }

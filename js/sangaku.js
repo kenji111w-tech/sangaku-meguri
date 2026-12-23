@@ -114,7 +114,7 @@
       html += '<div class="part" id="part-' + pt.id + '"><div class="part-h"><b>' + pt.name + '</b><span>' + pt.title + '</span><small>' + pt.sub + '・カード ' + got + ' / ' + chs.length + '</small></div><ol class="stops">';
       chs.forEach(function (c, i) {
         var open = chOpen(c), card = hasCard(c), gold = isGold(c), isNow = now && now.id === c.id;
-        html += '<li class="stop' + (card ? ' done' : isNow ? ' now' : '') + (gold ? ' gold' : '') + (open ? '' : ' locked') + '"><span class="stop-no">' + (gold ? '金' : card ? '済' : i + 1) + '</span>' +
+        html += '<li class="stop' + (card ? ' done' : isNow ? ' now' : '') + (gold ? ' gold' : '') + (open ? '' : ' locked') + '"><span class="stop-no">' + (gold ? '金' : card ? '済' : c.index + 1) + '</span>' +
           (isNow ? '<img class="stop-kyuppo" src="img/kyuppo.svg" alt="いま ここ">' : '') +
           '<button class="pin' + (open ? '' : ' locked') + '" id="pin-' + c.id + '" aria-label="' + c.name + (open ? '' : '（まだ ひらいていない）') + '">' + toriiSVG(c.color) +
           '<b>' + c.name + '</b>' +
@@ -172,7 +172,10 @@
   /* ---------- 崩し方カード帳 ---------- */
   function refreshBook() {
     $('book-stars').textContent = cardCount() + ' / ' + D.chapters.length + ' まい';
-    $('book').innerHTML = D.chapters.map(function (c) { return cardHTML(c, hasCard(c), true); }).join('');
+    $('book').innerHTML = D.parts.map(function (pt) {
+      var chs = D.chaptersOf(pt.id); if (!chs.length) return '';
+      return '<h3 class="book-part"><b>' + pt.name + '</b>' + pt.title + '</h3>' + chs.map(function (c) { return cardHTML(c, hasCard(c), true); }).join('');
+    }).join('');
     drawCardArts($('book'));
   }
   var bookFrom = 'title';
@@ -656,7 +659,7 @@
   /* ---------- 遊び方（5まい） ---------- */
   var TUT = [
     { t: '算額（さんがく）って？', p: 'むかしの 人は、とけた 図形の なぞを 絵馬に して 神社に かざった。それが 算額。キュッポは 町の 神社を めぐって、その なぞに ちょうせん するよ。' },
-    { t: '神社で“崩し方”を 1つ 教わる', p: '神社は 一本道に ならんでいる。1つの 神社で、三角形の 崩し方（考え方）を 1つ。お手本 → ためし → 本番（初級から）。初級と 中級を とくと カードが もらえて 次の 神社へ。ぜんぶ とくと 金の しるし。' },
+    { t: '神社で“崩し方”を 1つ 教わる', p: '神社は 一本道に ならんでいる。1つの 神社で、図形の 崩し方（考え方）を 1つ。お手本 → ためし → 本番（初級から）。初級と 中級を とくと カードが もらえて 次の 神社へ。ぜんぶ とくと 金の しるし。' },
     { t: '点を うごかして たしかめる', p: '黄色い 点は 指で うごかせる。うごかすと「かわる もの（青）」と「かわらない もの（赤）」が 出る。かわらない ものが、答えへの 手がかり。' },
     { t: '補助線を ひく', p: '「補助線」を おして、点を 2つ タップすると 線が ひける（1問 3本まで・けせる）。うまい 線 1本で、図が 知っている 形に 分かれる。' },
     { t: '数字キーで 答える', p: '答えは 整数か 分数（「9／4」の ように。約分 しなくても 正解）。まちがえても 何回でも OK。こまったら フクロウ神主の ヒント（使うと ★が へる）。' }
@@ -703,10 +706,10 @@
       if (imgK.complete && imgK.naturalWidth) c.drawImage(imgK, 70, 170, 100, 100);
       if (imgF.complete && imgF.naturalWidth) c.drawImage(imgF, 404, 164, 104, 104);
     } else if (tutStep === 1) {
-      var n = D.chapters.length, x0 = 54, dx = (W - 108) / (n - 1), at = REDUCE ? 1 : Math.floor(ph * 1.5) % n;
+      var chs1 = D.chaptersOf(D.parts[0].id), n = chs1.length, x0 = 54, dx = (W - 108) / (n - 1), at = REDUCE ? 1 : Math.floor(ph * 1.5) % n;
       c.strokeStyle = '#C9A77C'; c.lineWidth = 8; c.setLineDash([2, 14]); c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, 150); c.lineTo(W - 54, 150); c.stroke(); c.setLineDash([]);
       for (i = 0; i < n; i++) {
-        var ch = D.chapters[i], x = x0 + dx * i;
+        var ch = chs1[i], x = x0 + dx * i;
         c.fillStyle = i < at ? ch.color : '#fff'; c.strokeStyle = '#2B2118'; c.lineWidth = 3; c.beginPath(); c.arc(x, 150, 22, 0, 7); c.fill(); c.stroke();
         c.fillStyle = i < at ? '#fff' : '#2B2118'; c.font = '900 20px ' + Fig.font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), x, 151);
         c.fillStyle = '#2B2118'; c.font = '800 19px ' + Fig.font; c.fillText(ch.tech.replace('技', ''), x, 200 + (i % 2) * 28);

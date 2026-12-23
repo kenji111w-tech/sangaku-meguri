@@ -14,7 +14,7 @@
   /* ================= 部（道のり）。soon:1 ＝ じゅんび中（章が まだ ない） ================= */
   var PARTS = [
     { id: 'p1', name: '第1部', title: '三角形の 崩し方', sub: '中学の 図形・三角形' },
-    { id: 'p2', name: '第2部', title: '円と 四角形の 崩し方', sub: '中学の 図形の つづき（円・四角形・立体の 切り口）', soon: 1 },
+    { id: 'p2', name: '第2部', title: '円と 四角形の 崩し方', sub: '中学の 図形の つづき（円・四角形・立体の 切り口）' },
     { id: 'p3', name: '第3部', title: '角度と 長さの 崩し方', sub: '高校の 図形（三角比・正弦定理・余弦定理）', soon: 1 }
   ];
 
@@ -37,7 +37,26 @@
       lead: '直角三角形の 3つの 辺には、きまった 関係が ある。' },
     { id: 'c6', part: 'p1', name: 'ふくろう天神', tech: 'そっくり技', color: '#2F6FB0',
       rule: '同じ形で 大きさちがい（相似）なら、辺の 長さの 比は どこも 同じ',
-      lead: 'そっくりな 三角形を 見つければ、長さが わかる。' }
+      lead: 'そっくりな 三角形を 見つければ、長さが わかる。' },
+    /* ---- 第2部 ---- */
+    { id: 'c7', part: 'p2', name: 'りす神社', tech: 'おなじ半径技', color: '#B5651D',
+      rule: '円の 中心から 円の上の 点までは、どこも 同じ 長さ（半径）。中心と むすぶと 二等辺三角形が できる',
+      lead: '円の 中には、二等辺三角形が かくれている。' },
+    { id: 'c8', part: 'p2', name: 'つばめ八幡', tech: '円周角技', color: '#2E5E9E',
+      rule: '同じ 弧を 見る 円周角は どこでも 等しく、中心角の 半分',
+      lead: '円の上の 角には、かわらない きまりが ある。' },
+    { id: 'c9', part: 'p2', name: 'かえる稲荷', tech: 'ぴったり接線技', color: '#4E9A4E',
+      rule: '接線は、接点を 通る 半径と 直角に 交わる。円の 外の 1点から ひいた 2本の 接線は 同じ 長さ',
+      lead: '円に ぴたっと ふれる 線には、直角が かくれている。' },
+    { id: 'c10', part: 'p2', name: 'しか明神', tech: '対角線技', color: '#9B6B43',
+      rule: '平行四辺形の 対角線は、たがいの まん中で 交わる（ひし形なら 直角に 交わる）',
+      lead: '四角形は、対角線を ひくと 三角形に なる。' },
+    { id: 'c11', part: 'p2', name: 'くま天神', tech: '外の円・中の円技', color: '#6B4E9B',
+      rule: '中の 円：中心と 角を むすぶと、面積 ＝ 半径 × まわりの 長さ ÷ 2。接する 円どうしは、中心の きょり ＝ 半径の 合計（内がわなら 差）',
+      lead: '円と 三角形、円と 円。中心を むすぶと 見えてくる。' },
+    { id: 'c12', part: 'p2', name: 'つる神宮', tech: '切り口技', color: '#C2475B',
+      rule: '立体は、切り口や ひらいた 面を 平らな 図に かき直すと、三角形の 技が 使える',
+      lead: '箱や すいも、平らに すれば 三角形。' }
   ];
   var LEVELS = { p: 'ためし', a: '初級', b: '中級', c: '上級', d: 'ちょうせん' };
   var L = [];
@@ -735,6 +754,704 @@
     ]
   });
 
+  /* ====================================================================================
+     第2部　円と 四角形の 崩し方（7〜12）
+     ==================================================================================== */
+  function ptsF(g, o) { for (var k in o) g.P[k] = at(o[k], { f: 1 }); return g; }          // ぜんぶ 固定の 点
+  function onCircle(names, r) { return { t: names.join('・') + ' は 円O の上（半径 ' + r + '）', v: 0, f: function (g) { var e = 0; names.forEach(function (n) { e += Math.abs(dist(g.P.O, g.P[n]) - r); }); return e; } }; }
+  /* 内心：2つの 角の 二等分線の 交点 */
+  function incenter(A, B, C) {
+    return G.meet(B, G.add(G.unit(G.sub(A, B)), G.unit(G.sub(C, B))), C, G.add(G.unit(G.sub(A, C)), G.unit(G.sub(B, C))));
+  }
+  var inGiven = { t: '円I は 3つの 辺に 接する（I から 3辺まで 同じ きょり ＝ 半径）', v: 0, f: function (g) { var r = g.vals.r, I = g.P.I; return Math.abs(G.distLine(I, g.P.A, g.P.B) - r) + Math.abs(G.distLine(I, g.P.B, g.P.C) - r) + Math.abs(G.distLine(I, g.P.C, g.P.A) - r); } };
+
+  /* ================= 7. りす神社：おなじ半径技 ================= */
+  add({
+    id: 'c7p', ch: 'c7', lv: 'p', title: '半径は どこも 同じ', ans: [10, 1], unit: '', tech: ['c7'],
+    q: 'A・B は 円O（半径 5）の上の 点。OA ＋ OB は いくつ？',
+    move: 'A は 円の上を うごかせる。OA の 長さを 見てみよう。',
+    view: [-6.8, -6.8, 6.8, 6.8], init: { th: 130 },
+    build: function (s) {
+      var g = { P: {} }, O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 270 }); g.P.B = at(G.polar(O, 5, -30), { f: 1 }); g.P.A = at(G.polar(O, 5, s.th), { d: 1 });
+      g.circs = [{ c: 'O', r: 5 }];
+      g.polys = [{ pts: ['O', 'A', 'B'] }];
+      g.segs = [{ a: 'O', b: 'A' }, { a: 'O', b: 'B' }, { a: 'A', b: 'B', k: 'thin' }];
+      return g;
+    },
+    handles: { A: function (s, p) { var a = G.angDeg(p, pt(0, 0)); if (a < -30) a += 360; s.th = G.clamp(a, 5, 295); } },
+    watch: [w.len('A', 'B'), w.len('O', 'A', { t: 'OA', same: 1 }), w.len('O', 'B', { t: 'OB', same: 1 })],
+    givens: [gv.len('O', 'A', 5), gv.len('O', 'B', 5)],
+    answer: function (g) { return dist(g.P.O, g.P.A) + dist(g.P.O, g.P.B); },
+    hintLines: [['O', 'A'], ['O', 'B']],
+    hints: ['OA も OB も、中心から 円の上の 点までの 長さ ＝ 半径。', '', '5 ＋ 5 ＝ ？'],
+    steps: [
+      { lines: [['O', 'A']], text: 'OA は 半径だから 5。A を どこへ うごかしても 5。' },
+      { lines: [['O', 'B']], text: 'OB も 半径だから 5。' },
+      { lines: [['O', 'A'], ['O', 'B']], text: 'OA ＋ OB ＝ 5 ＋ 5 ＝ 10（三角形OAB は 二等辺三角形）' }
+    ]
+  });
+  add({
+    id: 'c7a', ch: 'c7', lv: 'a', title: 'かくれた 二等辺三角形', ans: [50, 1], unit: '°', tech: ['c7', 'c4'],
+    q: 'A・B は 円O の上の 点。角AOB ＝ 80° のとき、角OAB は 何度？',
+    view: [-6.6, -6.6, 6.6, 6.6], init: {},
+    build: function () {
+      var g = { P: {} }, O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 90 }); g.P.A = at(G.polar(O, 5, 230), { f: 1 }); g.P.B = at(G.polar(O, 5, 310), { f: 1 });
+      g.circs = [{ c: 'O', r: 5 }];
+      g.polys = [{ pts: ['O', 'A', 'B'] }];
+      g.segs = [{ a: 'O', b: 'A' }, { a: 'O', b: 'B' }, { a: 'A', b: 'B' }];
+      g.angs = [{ at: 'O', a: 'A', b: 'B', text: '80°' }, { at: 'A', a: 'B', b: 'O', text: '？', k: 'ask' }];
+      return g;
+    },
+    givens: [gv.ang('A', 'O', 'B', 80), onCircle(['A', 'B'], 5)],
+    answer: function (g) { return G.angle(g.P.O, g.P.A, g.P.B); },
+    hintLines: [['O', 'A'], ['O', 'B']],
+    hints: ['OA ＝ OB（どちらも 半径）。三角形OAB は 二等辺三角形で、下の 2つの 角は 等しい。', '', '（180 − 80）÷ 2 ＝ ？'],
+    steps: [
+      { lines: [['O', 'A'], ['O', 'B']], text: 'おなじ半径技：OA ＝ OB。三角形OAB は 二等辺三角形。' },
+      { lines: [['A', 'B']], marks: [{ at: 'A', a: 'B', b: 'O', text: '●' }, { at: 'B', a: 'O', b: 'A', text: '●' }], text: '下の 2つの 角（●）は 等しい。ぐるり180技：80 ＋ ● ＋ ● ＝ 180' },
+      { lines: [['O', 'A'], ['A', 'B']], text: '● ＝（180 − 80）÷ 2 ＝ 50°' }
+    ]
+  });
+  add({
+    id: 'c7b', ch: 'c7', lv: 'b', title: '弦までの きょり', ans: [3, 1], unit: '', tech: ['c7', 'c5'],
+    q: '半径 5 の 円O に、長さ 8 の 弦AB を ひいた。中心O から 弦AB に まっすぐ おろした 線OM の 長さは いくつ？',
+    view: [-6.8, -6.8, 6.8, 6.8], init: {},
+    build: function () {
+      var g = { P: {} }, O = pt(0, 0), A = G.polar(O, 5, 217), B = G.circCirc(O, 5, A, 8)[0], M = G.foot(O, A, B);
+      g.P.O = at(O, { f: 1, ld: 90 }); g.P.A = at(A, { f: 1 }); g.P.B = at(B, { f: 1 }); g.P.M = at(M, { f: 1 });
+      g.circs = [{ c: 'O', r: 5 }];
+      g.segs = [{ a: 'A', b: 'B' }, { a: 'O', b: 'M', k: 'ask' }];
+      g.dims = [{ a: 'A', b: 'B', text: '8', t: 0.76 }, { a: 'O', b: 'M', text: '？', k: 'ask', side: 1 }];
+      g.rights = [{ at: 'M', a: 'O', b: 'B' }];
+      g.texts = [{ x: 0, y: 5.9, text: '半径 5' }];
+      return g;
+    },
+    givens: [onCircle(['A', 'B'], 5), gv.len('A', 'B', 8), gv.perp('O', 'M', 'A', 'B'), gv.on('M', 'A', 'B')],
+    answer: function (g) { return G.distLine(g.P.O, g.P.A, g.P.B); },
+    hintLines: [['O', 'A']],
+    hints: ['中心O と A を むすぶ（半径 5）。OA ＝ OB の 二等辺三角形だから、M は AB の まん中（AM ＝ 4）。', '', 'OM × OM ＝ 5 × 5 − 4 × 4 ＝ 9'],
+    steps: [
+      { lines: [['O', 'A']], text: 'おなじ半径技：O と A を むすぶ。OA ＝ 5。' },
+      { lines: [['O', 'A'], ['A', 'M'], ['O', 'M']], text: '二等辺三角形OAB の まん中の 線だから、AM ＝ 8 ÷ 2 ＝ 4。三角形OAM は 直角三角形。' },
+      { lines: [['O', 'M']], text: 'ましかく技：OM × OM ＝ 5 × 5 − 4 × 4 ＝ 9 → OM ＝ 3' }
+    ]
+  });
+  add({
+    id: 'c7c', ch: 'c7', lv: 'c', title: '2本の 平行な 弦', ans: [17, 1], unit: '', tech: ['c7', 'c5'],
+    q: '半径 13 の 円O に、平行な 弦AB（長さ 24）と 弦CD（長さ 10）が、中心を はさんで ある。2本の 弦の あいだの きょり（MN）は いくつ？（M・N は 弦の まん中）',
+    view: [-15.4, -15.4, 15.4, 15.4], init: {},
+    build: function () {
+      var g = { P: {} }, O = pt(0, 0), R = 13;
+      /* 弦が 水平に なる 角度を 二分法で さがす（長さだけを 使う） */
+      var a1 = G.bisect(function (x) { var A = G.polar(O, R, x); return G.circCirc(O, R, A, 24)[0].y - A.y; }, 181, 269);
+      var A = G.polar(O, R, a1), B = G.circCirc(O, R, A, 24)[0];
+      var a2 = G.bisect(function (x) { var C = G.polar(O, R, x); return C.y - G.circCirc(O, R, C, 10)[0].y; }, 1, 89);
+      var D = G.polar(O, R, a2), C = G.circCirc(O, R, D, 10)[0];
+      g.P.O = at(O, { f: 1, ld: 0 }); g.P.A = at(A, { f: 1 }); g.P.B = at(B, { f: 1 }); g.P.C = at(C, { f: 1 }); g.P.D = at(D, { f: 1 });
+      g.P.M = at(G.mid(A, B), { f: 1, ld: 270 }); g.P.N = at(G.mid(C, D), { f: 1, ld: 90 });
+      g.circs = [{ c: 'O', r: R }];
+      g.segs = [{ a: 'A', b: 'B' }, { a: 'C', b: 'D' }, { a: 'M', b: 'N', k: 'ask' }];
+      g.dims = [{ a: 'A', b: 'B', text: '24', side: 1, t: 0.25 }, { a: 'C', b: 'D', text: '10', side: -1, t: 0.2, off: 16 }, { a: 'M', b: 'N', text: '？', k: 'ask', side: 1, t: 0.3 }];
+      g.rights = [{ at: 'M', a: 'O', b: 'B' }, { at: 'N', a: 'O', b: 'D' }];
+      g.texts = [{ x: -9.4, y: 1.2, text: '半径 13' }];
+      return g;
+    },
+    givens: [onCircle(['A', 'B', 'C', 'D'], 13), gv.len('A', 'B', 24), gv.len('C', 'D', 10), gv.par('A', 'B', 'C', 'D'), gv.perp('M', 'N', 'A', 'B'), gv.on('O', 'M', 'N'),
+      { t: '2本の 弦は 中心を はさむ', v: 1, f: function (g) { return G.dot(G.sub(g.P.M, g.P.O), G.sub(g.P.N, g.P.O)) < 0 ? 1 : 0; } }],
+    answer: function (g) { return G.distLine(g.P.C, g.P.A, g.P.B); },
+    hintLines: [['O', 'A'], ['O', 'C']],
+    hints: ['O と A、O と C を むすぶ（どちらも 半径 13）。直角三角形OAM と OCN が できる。', '', 'OM × OM ＝ 13×13 − 12×12 ＝ 25、ON × ON ＝ 13×13 − 5×5 ＝ 144。MN ＝ OM ＋ ON'],
+    steps: [
+      { lines: [['O', 'A'], ['O', 'M'], ['A', 'M']], text: 'おなじ半径技：OA ＝ 13、AM ＝ 12。ましかく技で OM × OM ＝ 169 − 144 ＝ 25 → OM ＝ 5' },
+      { lines: [['O', 'C'], ['O', 'N'], ['C', 'N']], text: 'OC ＝ 13、CN ＝ 5。ON × ON ＝ 169 − 25 ＝ 144 → ON ＝ 12' },
+      { lines: [['M', 'N']], text: 'MN ＝ 5 ＋ 12 ＝ 17' }
+    ]
+  });
+
+  /* ================= 8. つばめ八幡：円周角技 ================= */
+  function arcFig(s, aA, aB, cen) {
+    var g = { P: {} }, O = pt(0, 0);
+    g.P.O = at(O, { f: 1, ld: 90 }); g.P.A = at(G.polar(O, 5, aA), { f: 1 }); g.P.B = at(G.polar(O, 5, aB), { f: 1 }); g.P.C = at(G.polar(O, 5, s.th), { d: 1 });
+    g.circs = [{ c: 'O', r: 5 }];
+    g.segs = [{ a: 'O', b: 'A' }, { a: 'O', b: 'B' }, { a: 'C', b: 'A' }, { a: 'C', b: 'B' }];
+    g.angs = [{ at: 'O', a: 'A', b: 'B', text: cen + '°', rpx: 16 }, { at: 'C', a: 'A', b: 'B', text: '？', k: 'ask' }];
+    return g;
+  }
+  function arcHandle(lo, hi) { return function (s, p) { var a = G.angDeg(p, pt(0, 0)); if (a < -90) a += 360; s.th = G.clamp(a, lo, hi); }; }
+  var sameSide = { t: 'C は 弧AB の 長い ほう（中心と 同じ がわ）', v: 1, f: function (g) { var u = G.sub(g.P.B, g.P.A); return G.cross(u, G.sub(g.P.C, g.P.A)) * G.cross(u, G.sub(g.P.O, g.P.A)) > 0 ? 1 : 0; } };
+  add({
+    id: 'c8p', ch: 'c8', lv: 'p', title: '中心の 角と 円の上の 角', ans: [50, 1], unit: '°', tech: ['c8'],
+    q: '円O の 上に 点A・B・C が ある。中心の 角AOB ＝ 100° のとき、円の上の 角ACB は 何度？ C を うごかして 数字を 見てみよう。',
+    move: 'C は 円の上（A・B の 上がわ）を うごかせる。',
+    view: [-6.6, -6.6, 6.6, 6.6], init: { th: 74 },
+    build: function (s) { return arcFig(s, -140, -40, 100); },
+    handles: { C: arcHandle(-18, 198) },
+    watch: [w.ang('C', 'A', 'B', { t: '角CAB' }), w.ang('C', 'B', 'A', { t: '角CBA' }), w.ang('A', 'C', 'B', { t: '角ACB', same: 1 })],
+    givens: [onCircle(['A', 'B', 'C'], 5), gv.ang('A', 'O', 'B', 100), sameSide],
+    answer: function (g) { return G.angle(g.P.A, g.P.C, g.P.B); },
+    hintLines: [['C', 'O']],
+    hints: ['C を うごかしても、上の「かわらない」角ACB は 同じ。その 数字が 答え。', '', '角ACB ＝ 100 ÷ 2 ＝ ？'],
+    steps: [
+      { lines: [['C', 'O']], text: 'C と 中心O を むすぶ。OA ＝ OB ＝ OC だから 二等辺三角形が 2つ（おなじ半径技）。' },
+      { lines: [['C', 'O'], ['O', 'A'], ['O', 'B']], text: '円周角技：円の上の 角ACB は、中心の 角AOB の 半分。C が どこでも 同じ。' },
+      { lines: [['C', 'A'], ['C', 'B']], text: '角ACB ＝ 100 ÷ 2 ＝ 50°' }
+    ]
+  });
+  add({
+    id: 'c8a', ch: 'c8', lv: 'a', title: '半分の 角', ans: [70, 1], unit: '°', tech: ['c8'],
+    q: '円O の 上に 点A・B・C が ある。中心の 角AOB ＝ 140° のとき、円周角ACB は 何度？',
+    move: 'C は 円の上（A・B の 上がわ）を うごかせる。',
+    view: [-6.6, -6.6, 6.6, 6.6], init: { th: 110 },
+    build: function (s) { return arcFig(s, -160, -20, 140); },
+    handles: { C: arcHandle(0, 180) },
+    watch: [w.ang('C', 'A', 'B', { t: '角CAB' }), w.ang('C', 'B', 'A', { t: '角CBA' }), w.ang('A', 'C', 'B', { t: '角ACB', same: 1, ask: 1 })],
+    givens: [onCircle(['A', 'B', 'C'], 5), gv.ang('A', 'O', 'B', 140), sameSide],
+    answer: function (g) { return G.angle(g.P.A, g.P.C, g.P.B); },
+    hintLines: [['O', 'A'], ['O', 'B']],
+    hints: ['同じ 弧AB を、中心から 見た 角が 140°。円の上から 見ると その 半分。', '', '140 ÷ 2 ＝ ？'],
+    steps: [
+      { lines: [['O', 'A'], ['O', 'B']], text: '弧AB を 中心から 見た 角（中心角）は 140°。' },
+      { lines: [['C', 'A'], ['C', 'B']], text: '円周角技：同じ 弧を 円の上から 見た 角（円周角）は、中心角の 半分。' },
+      { lines: [['C', 'A'], ['C', 'B']], text: '角ACB ＝ 140 ÷ 2 ＝ 70°' }
+    ]
+  });
+  add({
+    id: 'c8b', ch: 'c8', lv: 'b', title: '同じ 弧を 見る 角', ans: [35, 1], unit: '°', tech: ['c8'],
+    q: '円の 上に 点A・B・C・D が ある。角ACB ＝ 35° のとき、同じ 弧AB を 見る 角ADB は 何度？',
+    move: 'D は 円の上（C と 同じ がわ）を うごかせる。',
+    view: [-6.6, -6.6, 6.6, 6.6], init: { th: 52 },
+    build: function (s) {
+      var g = { P: {} }, O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 270 }); g.P.A = at(G.polar(O, 5, -125), { f: 1 }); g.P.B = at(G.polar(O, 5, -55), { f: 1 });
+      g.P.C = at(G.polar(O, 5, 118), { f: 1 }); g.P.D = at(G.polar(O, 5, s.th), { d: 1 });
+      g.circs = [{ c: 'O', r: 5 }];
+      g.segs = [{ a: 'C', b: 'A', k: 'thin' }, { a: 'C', b: 'B', k: 'thin' }, { a: 'D', b: 'A' }, { a: 'D', b: 'B' }, { a: 'A', b: 'B' }];
+      g.angs = [{ at: 'C', a: 'A', b: 'B', text: '35°', rpx: 26 }, { at: 'D', a: 'A', b: 'B', text: '？', k: 'ask', rpx: 26 }];
+      return g;
+    },
+    handles: { D: function (s, p) { s.th = G.clamp(G.angDeg(p, pt(0, 0)), 12, 84); } },
+    watch: [w.ang('D', 'A', 'B', { t: '角DAB' }), w.ang('D', 'B', 'A', { t: '角DBA' }), w.ang('A', 'D', 'B', { t: '角ADB', same: 1, ask: 1 })],
+    givens: [onCircle(['A', 'B', 'C', 'D'], 5), gv.ang('A', 'C', 'B', 35),
+      { t: 'C と D は 弦AB の 同じ がわ', v: 1, f: function (g) { var u = G.sub(g.P.B, g.P.A); return G.cross(u, G.sub(g.P.C, g.P.A)) * G.cross(u, G.sub(g.P.D, g.P.A)) > 0 ? 1 : 0; } }],
+    answer: function (g) { return G.angle(g.P.A, g.P.D, g.P.B); },
+    hintLines: [['O', 'A'], ['O', 'B']],
+    hints: ['角ACB も 角ADB も、同じ 弧AB を 見る 円周角。どちらも 中心角AOB の 半分。', '', '角ADB ＝ 角ACB ＝ ？'],
+    steps: [
+      { lines: [['O', 'A'], ['O', 'B']], text: '中心角AOB を 考える。角ACB ＝ 35° は その 半分 → 中心角は 70°。' },
+      { lines: [['D', 'A'], ['D', 'B']], text: '角ADB も 同じ 弧AB の 円周角 → 中心角 70° の 半分。' },
+      { lines: [['D', 'A'], ['D', 'B'], ['C', 'A'], ['C', 'B']], text: '同じ 弧の 円周角は 等しい。角ADB ＝ 35°' }
+    ]
+  });
+  add({
+    id: 'c8c', ch: 'c8', lv: 'c', title: '円に 入った 四角形', ans: [70, 1], unit: '°', tech: ['c8'],
+    q: '4つの 角が ぜんぶ 円O の上に ある 四角形ABCD。角ABC ＝ 110° のとき、むかいの 角ADC は 何度？',
+    move: 'D は 円の上（B の 反対がわ）を うごかせる。',
+    view: [-6.6, -6.6, 6.6, 6.6], init: { th: 70 },
+    build: function (s) {
+      var g = { P: {} }, O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 90 }); g.P.A = at(G.polar(O, 5, 200), { f: 1 }); g.P.C = at(G.polar(O, 5, 340), { f: 1 });
+      g.P.B = at(G.polar(O, 5, 262), { f: 1 }); g.P.D = at(G.polar(O, 5, s.th), { d: 1 });
+      g.circs = [{ c: 'O', r: 5 }];
+      g.polys = [{ pts: ['A', 'B', 'C', 'D'] }];
+      g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'D' }, { a: 'D', b: 'A' }];
+      g.angs = [{ at: 'B', a: 'A', b: 'C', text: '110°', rpx: 16 }, { at: 'D', a: 'A', b: 'C', text: '？', k: 'ask', rpx: 24 }];
+      return g;
+    },
+    handles: { D: function (s, p) { var a = G.angDeg(p, pt(0, 0)); if (a < -90) a += 360; s.th = G.clamp(a, 35, 145); } },
+    watch: [w.ang('D', 'A', 'B', { t: '角DAB' }), w.ang('D', 'C', 'B', { t: '角DCB' }), w.ang('A', 'D', 'C', { t: '角ADC', same: 1, ask: 1 })],
+    givens: [onCircle(['A', 'B', 'C', 'D'], 5), gv.ang('A', 'B', 'C', 110),
+      { t: 'B と D は 対角線AC の 反対がわ', v: 1, f: function (g) { var u = G.sub(g.P.C, g.P.A); return G.cross(u, G.sub(g.P.B, g.P.A)) * G.cross(u, G.sub(g.P.D, g.P.A)) < 0 ? 1 : 0; } }],
+    answer: function (g) { return G.angle(g.P.A, g.P.D, g.P.C); },
+    hintLines: [['O', 'A'], ['O', 'C']],
+    hints: ['O と A・C を むすぶ。角B は「上がわの 大きい 弧」、角D は「下がわの 小さい 弧」を 見る 円周角。2つの 弧で 円 1しゅう（360°）。', '', '角B ＋ 角D ＝ 360 ÷ 2 ＝ 180 だから 角D ＝ 180 − 110'],
+    steps: [
+      { lines: [['O', 'A'], ['O', 'C']], text: 'O と A・C を むすぶ。角B ＝ 110° が 見ている 弧の 中心角は、その 2倍の 220°。' },
+      { lines: [['O', 'A'], ['O', 'C'], ['D', 'A'], ['D', 'C']], text: '1しゅうは 360° だから、のこりの 弧の 中心角は 360 − 220 ＝ 140°。角D は その 半分。' },
+      { lines: [['D', 'A'], ['D', 'C']], text: '角ADC ＝ 140 ÷ 2 ＝ 70°（むかいあう 角の 合計は 180°）' }
+    ]
+  });
+
+  /* ================= 9. かえる稲荷：ぴったり接線技 ================= */
+  function tangentFig(d, deg) {
+    var g = { P: {} }, O = pt(0, 0), Pp = G.polar(O, d, deg);
+    /* 接点：円O と「OP を 直径とする 円」の 交点（直径の 上の 角は 直角） */
+    var T = G.circCirc(O, 5, G.mid(O, Pp), dist(O, Pp) / 2);
+    g.P.O = at(O, { f: 1, ld: 0 }); g.P.P = at(Pp, { f: 1 }); g.P.A = at(T[1], { f: 1 }); g.P.B = at(T[0], { f: 1 });
+    g.center = pt(Pp.x * 0.3, Pp.y * 0.3);
+    g.circs = [{ c: 'O', r: 5 }];
+    return g;
+  }
+  add({
+    id: 'c9p', ch: 'c9', lv: 'p', title: '2本の 接線', ans: [12, 1], unit: '', tech: ['c9'],
+    q: '円の 外の 点P から、円O に 2本の 接線を ひいた（接点は A・B）。PA ＝ 12 のとき、PB の 長さは いくつ？',
+    view: [-14.4, -7.4, 6.4, 7.4], init: {},
+    build: function () {
+      var g = tangentFig(13, 180);
+      g.segs = [{ a: 'P', b: 'A' }, { a: 'P', b: 'B', k: 'ask' }];
+      g.dims = [{ a: 'P', b: 'A', text: '12' }, { a: 'P', b: 'B', text: '？', k: 'ask' }];
+      return g;
+    },
+    givens: [gv.len('P', 'A', 12), gv.perp('O', 'A', 'P', 'A'), gv.perp('O', 'B', 'P', 'B'), onCircle(['A', 'B'], 5)],
+    answer: function (g) { return dist(g.P.P, g.P.B); },
+    hintLines: [['O', 'A'], ['O', 'B'], ['O', 'P']],
+    hints: ['O と A・B・P を むすぶ。三角形OAP と 三角形OBP は、ぴったり 重なる 直角三角形。', '', 'PB ＝ PA ＝ ？'],
+    steps: [
+      { lines: [['O', 'A'], ['O', 'B']], rights: [{ at: 'A', a: 'O', b: 'P' }, { at: 'B', a: 'O', b: 'P' }], text: '接線は、接点を 通る 半径と 直角に 交わる。' },
+      { lines: [['O', 'A'], ['O', 'B'], ['O', 'P']], text: '三角形OAP と OBP は、OP が 同じ・OA ＝ OB（半径）の 直角三角形 → ぴったり 重なる。' },
+      { lines: [['P', 'A'], ['P', 'B']], text: 'だから PB ＝ PA ＝ 12（1点から ひいた 2本の 接線は 同じ 長さ）' }
+    ]
+  });
+  add({
+    id: 'c9a', ch: 'c9', lv: 'a', title: '接線の 長さ', ans: [12, 1], unit: '', tech: ['c9', 'c5'],
+    q: '半径 5 の 円O。中心から 13 はなれた 点P から 接線を ひき、接点を A とする。PA の 長さは いくつ？',
+    view: [-14.4, -7.4, 6.4, 7.4], init: {},
+    build: function () {
+      var g = tangentFig(13, 180);
+      delete g.P.B;
+      g.segs = [{ a: 'O', b: 'P', k: 'thin' }, { a: 'P', b: 'A', k: 'ask' }];
+      g.dims = [{ a: 'O', b: 'P', text: '13', side: 1, t: 0.6 }, { a: 'P', b: 'A', text: '？', k: 'ask' }];
+      g.texts = [{ x: 0, y: -5.9, text: '半径 5' }];
+      return g;
+    },
+    givens: [gv.len('O', 'A', 5), gv.len('O', 'P', 13), gv.perp('O', 'A', 'P', 'A')],
+    answer: function (g) { return dist(g.P.P, g.P.A); },
+    hintLines: [['O', 'A']],
+    hints: ['中心O と 接点A を むすぶ。半径OA は 接線と 直角 → 三角形OAP は 直角三角形。', '', 'PA × PA ＝ 13 × 13 − 5 × 5 ＝ 144'],
+    steps: [
+      { lines: [['O', 'A']], rights: [{ at: 'A', a: 'O', b: 'P' }], text: 'ぴったり接線技：O と A を むすぶ。OA（＝5）は 接線PA と 直角。' },
+      { lines: [['O', 'A'], ['O', 'P'], ['P', 'A']], rights: [{ at: 'A', a: 'O', b: 'P' }], text: '三角形OAP は 直角三角形。ななめの 辺は OP ＝ 13。' },
+      { lines: [['P', 'A']], text: 'ましかく技：PA × PA ＝ 13×13 − 5×5 ＝ 144 → PA ＝ 12' }
+    ]
+  });
+  add({
+    id: 'c9b', ch: 'c9', lv: 'b', title: '円を かこむ 四角形', ans: [6, 1], unit: '', tech: ['c9'],
+    q: '四角形ABCD の 4つの 辺は どれも 円O に 接している（接点は E・F・G・K）。AB ＝ 7、BC ＝ 9、CD ＝ 8 のとき、DA の 長さは いくつ？',
+    move: '接点E を うごかすと 四角形の 形が かわる（3つの 辺の 長さは そのまま）。',
+    view: [-5.4, -2, 12.2, 11.4], init: { a: 3 },
+    build: function (s) {
+      var g = { P: {} }, a = s.a, b = 7 - a, c = 9 - b, d = 8 - c, T = [a, b, c, d];
+      /* 接線の 長さ a,b,c,d を もつ 四角形が とじるような 円の 半径 r を 二分法で さがす */
+      var r = G.bisect(function (x) { var t = 0; for (var i = 0; i < 4; i++) t += Math.atan(x / T[i]); return t - Math.PI; }, 0.05, 60);
+      var O = pt(a, r), deg = 180 / Math.PI, ang = -90;
+      var E = G.polar(O, r, ang);
+      var hb = Math.atan(b / r) * deg, Bv = G.polar(O, Math.hypot(r, b), ang + hb); ang += 2 * hb; var F = G.polar(O, r, ang);
+      var hc = Math.atan(c / r) * deg, Cv = G.polar(O, Math.hypot(r, c), ang + hc); ang += 2 * hc; var Gp = G.polar(O, r, ang);
+      var hd = Math.atan(d / r) * deg, Dv = G.polar(O, Math.hypot(r, d), ang + hd); ang += 2 * hd; var Kp = G.polar(O, r, ang);
+      var ha = Math.atan(a / r) * deg, Av = G.polar(O, Math.hypot(r, a), ang + ha);
+      g.P.A = at(Av, { f: 1, ld: 225 }); g.P.B = at(Bv, { f: 1, ld: 315 }); g.P.C = at(Cv, { ld: 45 }); g.P.D = at(Dv, { ld: 135 });
+      g.P.O = at(O, { ld: 90 }); g.P.E = at(E, { d: 1, ld: 270 }); g.P.F = at(F); g.P.G = at(Gp); g.P.K = at(Kp);
+      g.center = O;
+      g.circs = [{ c: 'O', r: r }];
+      g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'D' }, { a: 'D', b: 'A', k: 'ask' }];
+      g.dims = [{ a: 'A', b: 'B', text: '7', t: 0.9, side: -1 }, { a: 'B', b: 'C', text: '9', t: 0.25 }, { a: 'C', b: 'D', text: '8', t: 0.25 }, { a: 'D', b: 'A', text: '？', k: 'ask', t: 0.3 }];
+      g.vals = { r: r };
+      return g;
+    },
+    handles: { E: function (s, p) { s.a = G.clamp(p.x, 1.4, 4.6); } },
+    watch: [w.len('A', 'E', { t: 'AE' }), w.len('B', 'E', { t: 'BE' }), w.len('D', 'A', { t: '辺DA', same: 1, ask: 1 })],
+    givens: [gv.len('A', 'B', 7), gv.len('B', 'C', 9), gv.len('C', 'D', 8),
+      { t: '4つの 辺が 円O に 接する', v: 0, f: function (g) { var r = g.vals.r, O = g.P.O; return Math.abs(G.distLine(O, g.P.A, g.P.B) - r) + Math.abs(G.distLine(O, g.P.B, g.P.C) - r) + Math.abs(G.distLine(O, g.P.C, g.P.D) - r) + Math.abs(G.distLine(O, g.P.D, g.P.A) - r); } },
+      { t: 'E・F・G・K は 接点', v: 0, f: function (g) { var r = g.vals.r, O = g.P.O; return G.distLine(g.P.E, g.P.A, g.P.B) + G.distLine(g.P.F, g.P.B, g.P.C) + G.distLine(g.P.G, g.P.C, g.P.D) + G.distLine(g.P.K, g.P.D, g.P.A) + Math.abs(dist(O, g.P.E) - r) + Math.abs(dist(O, g.P.F) - r) + Math.abs(dist(O, g.P.G) - r) + Math.abs(dist(O, g.P.K) - r); } }],
+    answer: function (g) { return dist(g.P.D, g.P.A); },
+    hintLines: [['O', 'A'], ['O', 'E'], ['O', 'K']],
+    hints: ['どの 角からも 接線が 2本ずつ 出ている。同じ 角から 出た 2本は 同じ 長さ（AE ＝ AK など）。', '', 'AB ＋ CD ＝ BC ＋ DA だから 7 ＋ 8 ＝ 9 ＋ DA'],
+    steps: [
+      { lines: [['O', 'A'], ['O', 'E'], ['O', 'K']], rights: [{ at: 'E', a: 'O', b: 'A' }, { at: 'K', a: 'O', b: 'A' }], text: 'ぴったり接線技：A から 出た 2本の 接線は 同じ 長さ → AE ＝ AK。' },
+      { lines: [['A', 'E'], ['A', 'K'], ['B', 'E'], ['B', 'F'], ['C', 'F'], ['C', 'G'], ['D', 'G'], ['D', 'K']], text: 'ほかの 角でも 同じ：BE ＝ BF、CF ＝ CG、DG ＝ DK。' },
+      { lines: [['D', 'A']], text: 'むかいあう 辺を 足すと 同じ：AB ＋ CD ＝ BC ＋ DA → 7 ＋ 8 ＝ 9 ＋ DA → DA ＝ 6' }
+    ]
+  });
+  add({
+    id: 'c9c', ch: 'c9', lv: 'c', title: 'よりそう 2つの 円', ans: [12, 1], unit: '', tech: ['c9', 'c5'],
+    q: '半径 9 の 円O と 半径 4 の 円Q が 外がわで 接している。2つの 円に 接する 直線の 接点を A・B とする。AB の 長さは いくつ？（H は Q から OA に おろした 線の 足）',
+    view: [-10.4, -11.6, 18, 10.4], init: {},
+    build: function () {
+      var g = { P: {} }, O = pt(0, 0), r1 = 9, r2 = 4, Q = G.polar(O, r1 + r2, -22.62);
+      /* 共通の 接線：法線 n は OQ の向きと cosφ ＝ (r1−r2)/OQ の 角を なす */
+      var d = G.unit(G.sub(Q, O)), c = (r1 - r2) / dist(O, Q), sn = Math.sqrt(1 - c * c), dp = G.perp(d);
+      var n = pt(c * d.x - sn * dp.x, c * d.y - sn * dp.y);
+      var A = G.add(O, G.mul(n, r1)), B = G.add(Q, G.mul(n, r2)), u = G.unit(G.sub(B, A));
+      g.P.O = at(O, { f: 1, ld: 135 }); g.P.Q = at(Q, { f: 1, ld: 90 }); g.P.A = at(A, { f: 1, ld: 270 }); g.P.B = at(B, { f: 1, ld: 270 });
+      g.P.H = at(G.foot(Q, O, A), { f: 1, ld: 180 });
+      g.P.E1 = at(G.sub(A, G.mul(u, 4)), { hide: 1 }); g.P.E2 = at(G.add(B, G.mul(u, 4)), { hide: 1 });
+      g.circs = [{ c: 'O', r: r1 }, { c: 'Q', r: r2 }];
+      g.segs = [{ a: 'E1', b: 'E2' }, { a: 'O', b: 'A', k: 'thin' }, { a: 'Q', b: 'B', k: 'thin' }];
+      g.dims = [{ a: 'O', b: 'A', text: '9', side: 1, t: 0.25 }, { a: 'Q', b: 'B', text: '4', side: -1, t: 0.62 }, { a: 'A', b: 'B', text: '？', k: 'ask', side: -1, off: 18 }];
+      g.rights = [{ at: 'A', a: 'O', b: 'B' }, { at: 'B', a: 'Q', b: 'A' }];
+      return g;
+    },
+    givens: [{ t: '2つの 円は 外がわで 接する（OQ = 9 + 4）', v: 13, f: function (g) { return dist(g.P.O, g.P.Q); } }, gv.height('O', 'A', 'B', 9), gv.height('Q', 'A', 'B', 4), gv.len('O', 'A', 9), gv.len('Q', 'B', 4), gv.perp('Q', 'H', 'O', 'A'), gv.on('H', 'O', 'A')],
+    answer: function (g) { return dist(g.P.A, g.P.B); },
+    hintLines: [['O', 'Q'], ['Q', 'H']],
+    hints: ['中心どうし O・Q を むすぶ（長さは 半径の 合計）。Q から OA へ 線QH を ひくと 直角三角形OQH が できる。', '', 'OQ ＝ 9 ＋ 4 ＝ 13、OH ＝ 9 − 4 ＝ 5。QH × QH ＝ 13×13 − 5×5（AB ＝ QH）'],
+    steps: [
+      { lines: [['O', 'Q'], ['Q', 'H']], rights: [{ at: 'H', a: 'Q', b: 'O' }], text: 'O と Q を むすぶ（13 ＝ 9 ＋ 4）。半径は 接線と 直角なので、Q から OA へ 線QH を ひく。' },
+      { lines: [['O', 'Q'], ['Q', 'H'], ['O', 'H']], rights: [{ at: 'H', a: 'Q', b: 'O' }], text: '四角形HABQ は 長方形 → HA ＝ 4、OH ＝ 9 − 4 ＝ 5、AB ＝ QH。' },
+      { lines: [['Q', 'H'], ['A', 'B']], text: 'ましかく技：QH × QH ＝ 13×13 − 5×5 ＝ 144 → AB ＝ QH ＝ 12' }
+    ]
+  });
+
+  /* ================= 10. しか明神：対角線技 ================= */
+  function paraFig(A, C, B) {
+    var g = { P: {} }, D = G.sub(G.add(A, C), B), O = G.meet(A, G.sub(C, A), B, G.sub(D, B));
+    g.P.A = at(A, { f: 1, ld: 180 }); g.P.C = at(C, { f: 1, ld: 0 }); g.P.B = at(B, { ld: 270 }); g.P.D = at(D, { ld: 90 }); g.P.O = at(O, { ld: 60 });
+    g.polys = [{ pts: ['A', 'B', 'C', 'D'] }];
+    g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'D' }, { a: 'D', b: 'A' }, { a: 'A', b: 'C', k: 'thin' }, { a: 'B', b: 'D', k: 'thin' }];
+    return g;
+  }
+  var paraGivens = [gv.par('A', 'B', 'D', 'C'), gv.par('A', 'D', 'B', 'C'), gv.on('O', 'A', 'C'), gv.on('O', 'B', 'D')];
+  add({
+    id: 'c10p', ch: 'c10', lv: 'p', title: 'まん中で 交わる', ans: [5, 1], unit: '', tech: ['c10'],
+    q: '平行四辺形ABCD の 対角線AC の 長さは 10。2本の 対角線が 交わる 点を O と すると、AO の 長さは いくつ？',
+    move: 'B を うごかすと 平行四辺形の 形が かわる（A・C は そのまま）。',
+    view: [-1.8, -7.6, 11.8, 7.6], init: { x: 3, y: -4 },
+    build: function (s) { var g = paraFig(pt(0, 0), pt(10, 0), pt(s.x, s.y)); g.P.B.d = 1; return g; },
+    handles: { B: function (s, p) { s.x = G.clamp(p.x, 1, 7.5); s.y = G.clamp(p.y, -6, -2.5); } },
+    watch: [w.len('A', 'B'), w.len('B', 'O', { t: 'BO' }), w.len('A', 'O', { t: 'AO', same: 1 }), w.len('O', 'C', { t: 'OC', same: 1 })],
+    givens: [gv.len('A', 'C', 10)].concat(paraGivens),
+    answer: function (g) { return dist(g.P.A, g.P.O); },
+    hintLines: [['A', 'C']],
+    hints: ['B を うごかしてみよう。AO と OC は いつも 同じ 長さ。O は AC の まん中。', '', '10 ÷ 2 ＝ ？'],
+    steps: [
+      { lines: [['A', 'C'], ['B', 'D']], text: '平行四辺形の 2本の 対角線は、たがいの まん中で 交わる。' },
+      { lines: [['A', 'O'], ['O', 'C']], text: 'だから AO ＝ OC。形を かえても 同じ。' },
+      { lines: [['A', 'O']], text: 'AO ＝ 10 ÷ 2 ＝ 5' }
+    ]
+  });
+  function rhombus() {
+    var g = paraFig(pt(-4, 0), pt(4, 0), pt(0, -3));
+    g.P.B.f = 1; g.P.D.f = 1; g.P.O.f = 1; g.P.O.ld = 45;
+    g.rights = [{ at: 'O', a: 'C', b: 'D' }];
+    g.ticks = [{ a: 'A', b: 'B', n: 1 }, { a: 'B', b: 'C', n: 1 }, { a: 'C', b: 'D', n: 1 }, { a: 'D', b: 'A', n: 1 }];
+    return g;
+  }
+  var rhGivens = [gv.len('A', 'C', 8), gv.len('B', 'D', 6), gv.perp('A', 'C', 'B', 'D'),
+    { t: 'ひし形（4つの 辺が 同じ 長さ）', v: 0, f: function (g) { var a = dist(g.P.A, g.P.B); return Math.abs(dist(g.P.B, g.P.C) - a) + Math.abs(dist(g.P.C, g.P.D) - a) + Math.abs(dist(g.P.D, g.P.A) - a); } }].concat(paraGivens);
+  add({
+    id: 'c10a', ch: 'c10', lv: 'a', title: 'ひし形の 面積', ans: [24, 1], unit: '', tech: ['c10', 'c3', 'c1'],
+    q: 'ひし形ABCD の 対角線は、AC ＝ 8、BD ＝ 6（直角に 交わる）。ひし形の 面積は いくつ？',
+    view: [-5.6, -4.6, 5.6, 4.6], init: {},
+    build: function () { var g = rhombus(); g.dims = [{ a: 'A', b: 'O', text: 'AC ＝ 8', side: 1, t: 0.5, off: 12 }, { a: 'O', b: 'B', text: 'BD ＝ 6', side: 1, t: 0.42, off: 34 }]; return g; },
+    givens: rhGivens,
+    answer: function (g) { return G.area(g.P.A, g.P.B, g.P.C) + G.area(g.P.A, g.P.C, g.P.D); },
+    hintLines: [['A', 'C']],
+    hints: ['対角線AC で 上と 下の 三角形に 分ける。どちらも 底辺 8・高さ 3（BD の 半分）。', '', '8 × 3 ÷ 2 ＋ 8 × 3 ÷ 2 ＝ 8 × 6 ÷ 2 ＝ ？'],
+    steps: [
+      { lines: [['A', 'C']], text: 'わけわけ技：対角線AC で 上と 下の 三角形に 分ける。' },
+      { lines: [['A', 'C'], ['O', 'D']], text: '対角線技：BD は まん中 O で 直角に 交わる → 高さは 6 ÷ 2 ＝ 3 ずつ。' },
+      { lines: [['A', 'C'], ['B', 'D']], text: 'はんぶん技：8 × 3 ÷ 2 が 2つ → 12 ＋ 12 ＝ 24（対角線 × 対角線 ÷ 2）' }
+    ]
+  });
+  add({
+    id: 'c10b', ch: 'c10', lv: 'b', title: 'ひし形の 1辺', ans: [5, 1], unit: '', tech: ['c10', 'c5'],
+    q: 'ひし形ABCD の 対角線は、AC ＝ 8、BD ＝ 6（直角に 交わる）。ひし形の 1辺 AB の 長さは いくつ？',
+    view: [-5.6, -4.6, 5.6, 4.6], init: {},
+    build: function () {
+      var g = rhombus();
+      g.segs[0].k = 'ask';
+      g.dims = [{ a: 'A', b: 'O', text: 'AC ＝ 8', side: 1, t: 0.5, off: 12 }, { a: 'O', b: 'B', text: 'BD ＝ 6', side: 1, t: 0.42, off: 34 }, { a: 'A', b: 'B', text: '？', k: 'ask', side: -1 }];
+      return g;
+    },
+    givens: rhGivens,
+    answer: function (g) { return dist(g.P.A, g.P.B); },
+    hintLines: [['A', 'O'], ['O', 'B']],
+    hints: ['対角線は まん中 O で 直角に 交わる。三角形AOB は、AO ＝ 4、BO ＝ 3 の 直角三角形。', '', 'AB × AB ＝ 4 × 4 ＋ 3 × 3 ＝ 25'],
+    steps: [
+      { lines: [['A', 'O'], ['O', 'B']], rights: [{ at: 'O', a: 'A', b: 'B' }], text: '対角線技：O は 2本の まん中 → AO ＝ 4、BO ＝ 3。交わる 角は 直角。' },
+      { lines: [['A', 'O'], ['O', 'B'], ['A', 'B']], text: '三角形AOB は 直角三角形。' },
+      { lines: [['A', 'B']], text: 'ましかく技：AB × AB ＝ 4×4 ＋ 3×3 ＝ 25 → AB ＝ 5' }
+    ]
+  });
+  add({
+    id: 'c10c', ch: 'c10', lv: 'c', title: '4つに 分かれた 面積', ans: [12, 1], unit: '', tech: ['c10', 'c3'],
+    q: '平行四辺形ABCD の 面積は 48。2本の 対角線が 交わる 点を O と すると、三角形OAB（色の こい ところ）の 面積は いくつ？',
+    move: 'B は 対角線AC と 平行に うごかせる（面積 48 の まま）。',
+    view: [-1.8, -5.6, 13.8, 5.6], init: { t: 4 },
+    build: function (s) {
+      var g = paraFig(pt(0, 0), pt(12, 0), pt(s.t, -4)); g.P.B.d = 1;
+      g.polys.push({ pts: ['O', 'A', 'B'], k: 'ask' });
+      return g;
+    },
+    handles: { B: function (s, p) { s.t = G.clamp(p.x, 2, 10); } },
+    watch: [w.len('A', 'B'), w.len('B', 'C'), w.area('O', 'A', 'B', { ask: 1 })],
+    givens: [{ t: '平行四辺形の 面積 = 48', v: 48, f: function (g) { return G.area(g.P.A, g.P.B, g.P.C) + G.area(g.P.A, g.P.C, g.P.D); } }].concat(paraGivens),
+    answer: function (g) { return G.area(g.P.O, g.P.A, g.P.B); },
+    hintLines: [['A', 'C'], ['B', 'D']],
+    hints: ['対角線AC で 半分（24 ずつ）。さらに O は AC の まん中だから、三角形ABC も まっぷたつ。', '', '48 ÷ 2 ÷ 2 ＝ ？'],
+    steps: [
+      { lines: [['A', 'C']], text: '対角線AC で、同じ 三角形 2つに 分かれる → 三角形ABC ＝ 48 ÷ 2 ＝ 24' },
+      { lines: [['A', 'O'], ['O', 'C'], ['B', 'O']], text: '対角線技：O は AC の まん中。わけわけ技：BO で 三角形ABC は まっぷたつ。' },
+      { lines: [['O', 'A'], ['A', 'B'], ['B', 'O']], text: '三角形OAB ＝ 24 ÷ 2 ＝ 12（4つの 三角形は ぜんぶ 同じ 面積）' }
+    ]
+  });
+
+  /* ================= 11. くま天神：外の円・中の円技 ================= */
+  add({
+    id: 'c11p', ch: 'c11', lv: 'p', title: 'ぴったり ふれる 2つの 円', ans: [8, 1], unit: '', tech: ['c11'],
+    q: '半径 5 の 円O と 半径 3 の 円Q が、外がわで ぴったり 接している（T は ふれている 点）。中心の きょり OQ は いくつ？',
+    view: [-6.4, -6.4, 12.4, 6.4], init: {},
+    build: function () {
+      var g = { P: {} }, O = pt(0, 0), T = pt(5, 0), Q = G.add(T, G.mul(G.unit(G.sub(T, O)), 3));   // O から T を 通って、さらに 3 先が Q
+      g.P.O = at(O, { f: 1, ld: 270 }); g.P.Q = at(Q, { f: 1, ld: 270 }); g.P.T = at(T, { f: 1, ld: 60 });
+      g.circs = [{ c: 'O', r: 5 }, { c: 'Q', r: 3 }];
+      g.texts = [{ x: 0, y: 5.75, text: '半径 5' }, { x: 8, y: 3.75, text: '半径 3' }];
+      return g;
+    },
+    givens: [gv.len('O', 'T', 5), gv.len('Q', 'T', 3), gv.on('T', 'O', 'Q'), { t: 'T は O と Q の あいだ', v: 1, f: function (g) { return G.dot(G.sub(g.P.O, g.P.T), G.sub(g.P.Q, g.P.T)) < 0 ? 1 : 0; } }],
+    answer: function (g) { return dist(g.P.O, g.P.Q); },
+    hintLines: [['O', 'T'], ['T', 'Q']],
+    hints: ['O・T・Q は 一直線に ならぶ。OT は 円O の 半径、TQ は 円Q の 半径。', '', '5 ＋ 3 ＝ ？'],
+    steps: [
+      { lines: [['O', 'T']], text: 'O から ふれている 点T までは、円O の 半径 5。' },
+      { lines: [['T', 'Q']], text: 'T から Q までは、円Q の 半径 3。O・T・Q は 一直線。' },
+      { lines: [['O', 'T'], ['T', 'Q']], text: 'OQ ＝ 5 ＋ 3 ＝ 8（外がわで 接する 円は、中心の きょり ＝ 半径の 合計）' }
+    ]
+  });
+  function inFig(A, B, C) {
+    var g = { P: {} }, I = incenter(A, B, C), r = G.distLine(I, B, C);
+    g.P.A = at(A, { f: 1 }); g.P.B = at(B, { f: 1 }); g.P.C = at(C, { f: 1 }); g.P.I = at(I, { f: 1, ld: 80 });
+    g.P.D = at(G.foot(I, B, C), { f: 1, ld: 270 }); g.P.E = at(G.foot(I, C, A), { f: 1 }); g.P.F = at(G.foot(I, A, B), { f: 1 });
+    g.center = I;
+    g.polys = [{ pts: ['A', 'B', 'C'] }];
+    g.circs = [{ c: 'I', r: r, k: 'ask' }];
+    g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'A' }];
+    g.vals = { r: r };
+    return g;
+  }
+  add({
+    id: 'c11a', ch: 'c11', lv: 'a', title: '三角形の 中の 円', ans: [2, 1], unit: '', tech: ['c11', 'c3', 'c1'],
+    q: '直角三角形ABC（AB ＝ 6、BC ＝ 8、CA ＝ 10）の 3つの 辺に ぴったり 接する 円（中心 I）の 半径は いくつ？',
+    view: [-2, -2, 10, 7.6], init: {},
+    build: function () {
+      var g = inFig(pt(0, 6), pt(0, 0), pt(8, 0));
+      g.dims = [{ a: 'A', b: 'B', text: '6', side: 1, t: 0.8 }, { a: 'B', b: 'C', text: '8', side: -1, t: 0.8, off: 20 }, { a: 'A', b: 'C', text: '10', side: 1, t: 0.6 }];
+      g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 6), gv.len('B', 'C', 8), gv.len('C', 'A', 10), inGiven],
+    answer: function (g) { return G.distLine(g.P.I, g.P.A, g.P.C); },
+    hintLines: [['I', 'A'], ['I', 'B'], ['I', 'C']],
+    hints: ['中心I と 3つの 角 A・B・C を むすぶ。三角形が 3つに 分かれ、高さは ぜんぶ 円の 半径。', '', '全体の 面積 6 × 8 ÷ 2 ＝ 24 ＝ 半径 ×（6 ＋ 8 ＋ 10）÷ 2'],
+    steps: [
+      { lines: [['I', 'A'], ['I', 'B'], ['I', 'C']], text: 'I と A・B・C を むすぶ（わけわけ技）。3つの 三角形の 高さは どれも 半径（接線と 直角）。' },
+      { lines: [['A', 'B'], ['B', 'C'], ['C', 'A']], text: '3つの 面積の 合計 ＝ 半径 ×（6 ＋ 8 ＋ 10）÷ 2 ＝ 半径 × 12。全体は 6 × 8 ÷ 2 ＝ 24。' },
+      { lines: [['I', 'D']], text: '半径 × 12 ＝ 24 → 半径 ＝ 2' }
+    ]
+  });
+  add({
+    id: 'c11b', ch: 'c11', lv: 'b', title: '円の 中の 円', ans: [4, 1], unit: '', tech: ['c11', 'c5'],
+    q: '半径 12 の 大きい円O の 中に、半径 6 の 円P・Q が ならんでいる。大きい円の 内がわに 接し、円P・Q の 両方に 接する 小さい円S の 半径は いくつ？',
+    view: [-13.6, -13.6, 13.6, 13.6], init: {},
+    build: function () {
+      var g = { P: {} }, O = pt(0, 0), R = 12, m = 6, u = pt(0, 1), Pc = pt(-m, 0), Qc = pt(m, 0);
+      /* 小さい円の 半径 r：中心 S ＝ O ＋ (R−r)u が、円P と ちょうど 接する r を 二分法で さがす */
+      var r = G.bisect(function (x) { return (m + x) - dist(G.mul(u, R - x), Pc); }, 0.01, R - 0.01);
+      g.P.O = at(O, { f: 1, ld: 270 }); g.P.P = at(Pc, { f: 1, ld: 270 }); g.P.Q = at(Qc, { f: 1, ld: 270 }); g.P.S = at(G.mul(u, R - r), { f: 1, ld: 45 });
+      g.P.D1 = P(-R, 0, { hide: 1 }); g.P.D2 = P(R, 0, { hide: 1 });
+      g.circs = [{ c: 'O', r: R }, { c: 'P', r: m }, { c: 'Q', r: m }, { c: 'S', r: r, k: 'ask' }];
+      g.segs = [{ a: 'D1', b: 'D2', k: 'thin' }];
+      g.dims = [{ a: 'O', b: 'D2', text: '12', side: -1, t: 0.78 }, { a: 'P', b: 'O', text: '6', side: -1 }];
+      g.vals = { r: r };
+      return g;
+    },
+    givens: [gv.len('O', 'P', 6), gv.len('O', 'Q', 6), gv.len('P', 'Q', 12),
+      { t: '円S は 円P・円Q に 接する', v: 0, f: function (g) { return Math.abs(dist(g.P.S, g.P.P) - (6 + g.vals.r)) + Math.abs(dist(g.P.S, g.P.Q) - (6 + g.vals.r)); } },
+      { t: '円S は 大きい円の 内がわに 接する', v: 12, f: function (g) { return dist(g.P.O, g.P.S) + g.vals.r; } }, gv.perp('O', 'S', 'P', 'Q')],
+    answer: function (g) { return g.vals.r; },
+    hintLines: [['O', 'S'], ['P', 'S']],
+    hints: ['O と S、P と S を むすぶ。半径を □ と すると、PS ＝ 6 ＋ □（外で 接する）、OS ＝ 12 − □（内がわで 接する）。', '', '(6 ＋ □)×(6 ＋ □) ＝ 6×6 ＋ (12 − □)×(12 − □)'],
+    steps: [
+      { lines: [['O', 'S'], ['P', 'S']], rights: [{ at: 'O', a: 'P', b: 'S' }], text: '中心を むすぶ。半径を □ と すると OS ＝ 12 − □、PS ＝ 6 ＋ □、OP ＝ 6。' },
+      { lines: [['O', 'S'], ['P', 'S'], ['O', 'P']], rights: [{ at: 'O', a: 'P', b: 'S' }], text: 'ましかく技：(6 ＋ □)×(6 ＋ □) ＝ 6×6 ＋ (12 − □)×(12 − □)' },
+      { lines: [['O', 'S']], text: 'ひらくと 12×□ ＋ 36 ＝ 180 − 24×□ → 36×□ ＝ 144 → □ ＝ 4' }
+    ]
+  });
+  add({
+    id: 'c11c', ch: 'c11', lv: 'c', title: '13・14・15 の 中の 円', ans: [4, 1], unit: '', tech: ['c11', 'c3'],
+    q: 'AB ＝ 13、BC ＝ 14、CA ＝ 15 の 三角形ABC。面積は 84。3つの 辺に ぴったり 接する 円（中心 I）の 半径は いくつ？',
+    view: [-2.4, -2.4, 16.4, 13.8], init: {},
+    build: function () {
+      var B = pt(0, 0), C = pt(14, 0), A = G.circCirc(B, 13, C, 15)[0], g = inFig(A, B, C);
+      g.dims = [{ a: 'A', b: 'B', text: '13', side: 1 }, { a: 'B', b: 'C', text: '14', side: -1, t: 0.8, off: 20 }, { a: 'A', b: 'C', text: '15', side: -1 }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 13), gv.len('B', 'C', 14), gv.len('C', 'A', 15), gv.area('A', 'B', 'C', 84), inGiven],
+    answer: function (g) { return G.distLine(g.P.I, g.P.A, g.P.B); },
+    hintLines: [['I', 'A'], ['I', 'B'], ['I', 'C']],
+    hints: ['中心I と A・B・C を むすぶと 三角形が 3つ。高さは ぜんぶ 半径。', '', '84 ＝ 半径 ×（13 ＋ 14 ＋ 15）÷ 2 ＝ 半径 × 21'],
+    steps: [
+      { lines: [['I', 'A'], ['I', 'B'], ['I', 'C']], text: 'I と A・B・C を むすぶ。3つの 三角形の 高さは どれも 半径。' },
+      { lines: [['A', 'B'], ['B', 'C'], ['C', 'A']], text: '面積の 合計 ＝ 半径 ×（13 ＋ 14 ＋ 15）÷ 2 ＝ 半径 × 21' },
+      { lines: [['I', 'D']], text: '半径 × 21 ＝ 84 → 半径 ＝ 4' }
+    ]
+  });
+  add({
+    id: 'c11d', ch: 'c11', lv: 'd', title: '三角形を つつむ 円', ans: [25, 8], unit: '', tech: ['c8', 'c6', 'c5'],
+    q: 'AB ＝ AC ＝ 5、BC ＝ 6 の 二等辺三角形ABC が 円O に ぴったり 入っている。円O の 半径は いくつ？（M は BC の まん中、AD は 直径）',
+    view: [-4.3, -4.3, 4.3, 4.3], init: {},
+    build: function () {
+      var g = { P: {} }, B0 = pt(-3, 0), C0 = pt(3, 0), A0 = G.circCirc(B0, 5, C0, 5)[0], O0 = G.circumcenter(A0, B0, C0);
+      function tr(p) { return G.sub(p, O0); }
+      var A = tr(A0), B = tr(B0), C = tr(C0), O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 10 }); g.P.A = at(A, { f: 1 }); g.P.B = at(B, { f: 1 }); g.P.C = at(C, { f: 1 });
+      g.P.M = at(G.mid(B, C), { f: 1, ld: -55 }); g.P.D = at(G.sub(G.mul(O, 2), A), { f: 1 });
+      g.circs = [{ c: 'O', r: dist(O, A), k: 'ask' }];
+      g.polys = [{ pts: ['A', 'B', 'C'] }];
+      g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'A' }];
+      g.dims = [{ a: 'A', b: 'B', text: '5', side: 1, t: 0.45 }, { a: 'A', b: 'C', text: '5', side: -1, t: 0.45 }, { a: 'B', b: 'C', text: '6', side: 1, t: 0.2 }];
+      g.vals = { R: dist(O, A) };
+      return g;
+    },
+    givens: [gv.len('A', 'B', 5), gv.len('A', 'C', 5), gv.len('B', 'C', 6),
+      { t: 'A・B・C・D は 円O の上', v: 0, f: function (g) { var R = g.vals.R, O = g.P.O; return Math.abs(dist(O, g.P.A) - R) + Math.abs(dist(O, g.P.B) - R) + Math.abs(dist(O, g.P.C) - R) + Math.abs(dist(O, g.P.D) - R); } },
+      { t: 'AD は 直径・M は BC の まん中', v: 0, f: function (g) { return dist(G.mid(g.P.A, g.P.D), g.P.O) + dist(G.mid(g.P.B, g.P.C), g.P.M); } }],
+    answer: function (g) { return dist(g.P.O, g.P.A); },
+    hintLines: [['A', 'D'], ['B', 'D']],
+    hints: ['直径AD を ひき、B と D を むすぶ。直径を 見る 円周角ABD は 90°。三角形ABM と 三角形ADB が そっくり。', '', 'AM ＝ 4。AB：AD ＝ AM：AB → 5 × 5 ＝ 4 × AD（半径は AD ÷ 2）'],
+    steps: [
+      { lines: [['A', 'D'], ['B', 'D']], rights: [{ at: 'B', a: 'A', b: 'D' }, { at: 'M', a: 'A', b: 'B' }], text: '円周角技：直径AD を 見る 角ABD は 180 ÷ 2 ＝ 90°。ましかく技で AM ＝ 4。' },
+      { lines: [['A', 'D'], ['B', 'D'], ['A', 'B'], ['B', 'M']], rights: [{ at: 'B', a: 'A', b: 'D' }, { at: 'M', a: 'A', b: 'B' }], text: 'そっくり技：三角形ABM と 三角形ADB は、角A が 共通で 直角が 1つずつ → 同じ形。' },
+      { lines: [['A', 'D']], text: 'AB：AD ＝ AM：AB → 5 × 5 ＝ 4 × AD → AD ＝ 25/4。半径 ＝ 25/8' }
+    ]
+  });
+
+  /* ================= 12. つる神宮：切り口技（立体は 平らな 見取り図で あつかう） ================= */
+  function pr3(v) { return { x: v[0] + 0.42 * v[1], y: v[2] + 0.3 * v[1] }; }      // 見取り図（ななめ から 見た 図）
+  function d3(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+  function dot3(a, b, c, d) { return (b[0] - a[0]) * (d[0] - c[0]) + (b[1] - a[1]) * (d[1] - c[1]) + (b[2] - a[2]) * (d[2] - c[2]); }
+  function area3(a, b, c) { var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }
+  /* 直方体：よこ w・おく行き dd・高さ h。V ＝ 立体の 座標（検算は こちらで） */
+  function box3(wd, dd, h, o) {
+    var V = { A: [0, 0, 0], B: [wd, 0, 0], C: [wd, dd, 0], D: [0, dd, 0], E: [0, 0, h], F: [wd, 0, h], G: [wd, dd, h], H: [0, dd, h] };
+    var LD = { A: 225, B: 300, C: 0, D: 160, E: 180, F: 300, G: 45, H: 135 }, g = { P: {}, V: V };
+    for (var k in V) g.P[k] = at(pr3(V[k]), { f: 1, ld: LD[k] });
+    if (o) for (var n in o) g.P[n][o[n]] = 1;
+    g.center = pr3([wd / 2, dd / 2, h / 2]);
+    g.segs = [{ a: 'A', b: 'D', k: 'dash' }, { a: 'D', b: 'C', k: 'dash' }, { a: 'D', b: 'H', k: 'dash' },
+      { a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'A', b: 'E' }, { a: 'B', b: 'F' }, { a: 'C', b: 'G' }, { a: 'E', b: 'F' }, { a: 'F', b: 'G' }, { a: 'G', b: 'H' }, { a: 'H', b: 'E' }];
+    return g;
+  }
+  function g3len(a, b, v) { return { t: a + b + ' = ' + v + '（立体の 長さ）', v: v, f: function (g) { return d3(g.V[a], g.V[b]); } }; }
+  function g3perp(a, b, c, d) { return { t: a + b + ' と ' + c + d + ' は 直角（立体で）', v: 0, f: function (g) { return dot3(g.V[a], g.V[b], g.V[c], g.V[d]); } }; }
+  var boxGivens = [g3perp('A', 'B', 'B', 'C'), g3perp('C', 'G', 'A', 'B'), g3perp('C', 'G', 'B', 'C'),
+    { t: '見取り図は 立体の 点を そのまま うつした もの', v: 0, f: function (g) { var e = 0; for (var k in g.V) e += dist(g.P[k], pr3(g.V[k])); return e; } }];
+  add({
+    id: 'c12p', ch: 'c12', lv: 'p', title: '箱の 底の ななめ', ans: [5, 1], unit: '', tech: ['c12', 'c5'],
+    q: '直方体（箱）の 底の 面ABCD は、AB ＝ 4、BC ＝ 3 の 長方形。底の 面の 対角線AC の 長さは いくつ？（箱は ななめから 見た 図）',
+    view: [-1.6, -1.4, 6.9, 4.4], init: {},
+    build: function () {
+      var g = box3(4, 3, 2);
+      g.polys = [{ pts: ['A', 'B', 'C', 'D'] }];
+      g.segs.push({ a: 'A', b: 'C', k: 'ask' });
+      g.dims = [{ a: 'A', b: 'B', text: '4', side: -1 }, { a: 'B', b: 'C', text: '3', side: -1 }, { a: 'A', b: 'C', text: '？', k: 'ask', side: 1, t: 0.45 }];
+      return g;
+    },
+    givens: [g3len('A', 'B', 4), g3len('B', 'C', 3)].concat(boxGivens),
+    answer: function (g) { return d3(g.V.A, g.V.C); },
+    hintLines: [['A', 'B'], ['B', 'C']],
+    hints: ['底の 面だけを 上から 見た つもりで。AB ＝ 4、BC ＝ 3 の 長方形で、角B は 直角。', '', 'AC × AC ＝ 4 × 4 ＋ 3 × 3 ＝ 25'],
+    steps: [
+      { lines: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A']], text: '切り口技：底の 面だけを 平らに かき直す。4 × 3 の 長方形。' },
+      { lines: [['A', 'B'], ['B', 'C'], ['A', 'C']], text: '図では ななめに 見えても、角B は 本当は 直角。三角形ABC は 直角三角形。' },
+      { lines: [['A', 'C']], text: 'ましかく技：AC × AC ＝ 4×4 ＋ 3×3 ＝ 25 → AC ＝ 5' }
+    ]
+  });
+  add({
+    id: 'c12a', ch: 'c12', lv: 'a', title: 'ななめの 切り口', ans: [50, 1], unit: '', tech: ['c12', 'c5'],
+    q: '直方体（AB ＝ 8、BC ＝ 6、高さ CG ＝ 5）を、A・C・G・E を 通る 面で まっすぐ 切った。切り口の 長方形ACGE の 面積は いくつ？',
+    view: [-1.8, -1.6, 12.4, 8.4], init: {},
+    build: function () {
+      var g = box3(8, 6, 5);
+      g.polys = [{ pts: ['A', 'C', 'G', 'E'], k: 'ask' }];
+      g.segs.push({ a: 'A', b: 'C', k: 'ask' }, { a: 'E', b: 'G', k: 'ask' });
+      g.dims = [{ a: 'A', b: 'B', text: '8', side: -1 }, { a: 'B', b: 'C', text: '6', side: -1 }, { a: 'C', b: 'G', text: '5', side: -1 }];
+      return g;
+    },
+    givens: [g3len('A', 'B', 8), g3len('B', 'C', 6), g3len('C', 'G', 5), g3perp('A', 'C', 'C', 'G'), g3perp('A', 'E', 'A', 'C')].concat(boxGivens),
+    answer: function (g) { return area3(g.V.A, g.V.C, g.V.G) + area3(g.V.A, g.V.G, g.V.E); },
+    hintLines: [['A', 'C']],
+    hints: ['切り口は、よこが AC・たてが 高さ 5 の 長方形。まず 底の 面で AC の 長さを 出す。', '', 'AC × AC ＝ 8×8 ＋ 6×6 ＝ 100 → AC ＝ 10。面積 ＝ 10 × 5'],
+    steps: [
+      { lines: [['A', 'B'], ['B', 'C'], ['A', 'C']], text: '底の 面を 平らに 見る：直角三角形ABC。ましかく技で AC × AC ＝ 64 ＋ 36 ＝ 100 → AC ＝ 10' },
+      { lines: [['A', 'C'], ['C', 'G'], ['G', 'E'], ['E', 'A']], text: '切り口技：切り口ACGE を 平らに かき直すと、よこ 10・たて 5 の 長方形。' },
+      { lines: [['A', 'C'], ['C', 'G']], text: '面積 ＝ 10 × 5 ＝ 50' }
+    ]
+  });
+  add({
+    id: 'c12b', ch: 'c12', lv: 'b', title: '箱の 中の いちばん 長い 線', ans: [13, 1], unit: '', tech: ['c12', 'c5'],
+    q: '直方体（AB ＝ 4、BC ＝ 3、高さ CG ＝ 12）の、角A から むかいの 角G まで 箱の 中を まっすぐ むすんだ 線AG の 長さは いくつ？',
+    view: [-2.4, -1.6, 7.6, 14.6], init: {},
+    build: function () {
+      var g = box3(4, 3, 12);
+      g.segs.push({ a: 'A', b: 'G', k: 'ask' });
+      g.dims = [{ a: 'A', b: 'B', text: '4', side: -1 }, { a: 'B', b: 'C', text: '3', side: -1 }, { a: 'C', b: 'G', text: '12', side: -1 }, { a: 'A', b: 'G', text: '？', k: 'ask', side: 1, t: 0.4 }];
+      return g;
+    },
+    givens: [g3len('A', 'B', 4), g3len('B', 'C', 3), g3len('C', 'G', 12), g3perp('A', 'C', 'C', 'G')].concat(boxGivens),
+    answer: function (g) { return d3(g.V.A, g.V.G); },
+    hintLines: [['A', 'C'], ['C', 'G']],
+    hints: ['A と C を むすぶ。三角形ACG は、角C が 直角の 直角三角形（切り口）。', '', 'AC ＝ 5（4 と 3 から）。AG × AG ＝ 5×5 ＋ 12×12 ＝ 169'],
+    steps: [
+      { lines: [['A', 'B'], ['B', 'C'], ['A', 'C']], text: '底の 面：ましかく技で AC × AC ＝ 16 ＋ 9 ＝ 25 → AC ＝ 5' },
+      { lines: [['A', 'C'], ['C', 'G'], ['A', 'G']], text: '切り口技：三角形ACG を 平らに かき直す。CG は 底の 面に まっすぐ 立つので、角C は 直角。' },
+      { lines: [['A', 'G']], text: 'AG × AG ＝ 5×5 ＋ 12×12 ＝ 169 → AG ＝ 13' }
+    ]
+  });
+  add({
+    id: 'c12c', ch: 'c12', lv: 'c', title: 'ひもを ぴんと はる', ans: [10, 1], unit: '', tech: ['c12', 'c5'],
+    q: '直方体（よこ 8・高さ 4・おく行き 2）の 前の 面と 上の 面を ひらいて 平らに した 図。A から、ふち EF を こえて G まで、表面に ひもを ぴんと はる。ひもの 長さは いくつ？',
+    view: [-1.8, -1.6, 9.8, 7.6], init: {},
+    build: function () {
+      var g = { P: {} }, A = pt(0, 0), B = pt(8, 0), F = pt(8, 4), E = pt(0, 4), Gp = pt(8, 6), H = pt(0, 6);
+      ptsF(g, { A: A, B: B, F: F, E: E, G: Gp, H: H });
+      g.P.A.ld = 225; g.P.B.ld = 315; g.P.F.ld = 0; g.P.E.ld = 180; g.P.G.ld = 45; g.P.H.ld = 135;
+      g.P.P = at(G.meet(A, G.sub(Gp, A), E, G.sub(F, E)), { f: 1, ld: 100 });
+      g.polys = [{ pts: ['A', 'B', 'F', 'E'] }, { pts: ['E', 'F', 'G', 'H'], fill: 'rgba(31,111,184,.14)' }];
+      g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'F' }, { a: 'F', b: 'G' }, { a: 'G', b: 'H' }, { a: 'H', b: 'E' }, { a: 'E', b: 'A' }, { a: 'E', b: 'F', k: 'dash' }, { a: 'A', b: 'G', k: 'ask' }];
+      g.dims = [{ a: 'A', b: 'B', text: '8', side: -1 }, { a: 'B', b: 'F', text: '4', side: -1 }, { a: 'F', b: 'G', text: '2', side: -1 }];
+      g.texts = [{ x: 2, y: 1.2, text: '前の 面' }, { x: 2, y: 5.3, text: '上の 面' }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 8), gv.len('B', 'F', 4), gv.len('F', 'G', 2), gv.perp('A', 'B', 'B', 'F'), gv.on('F', 'B', 'G'), gv.par('A', 'B', 'E', 'F'), gv.par('A', 'B', 'H', 'G'), gv.on('P', 'A', 'G'), gv.on('P', 'E', 'F')],
+    answer: function (g) { return dist(g.P.A, g.P.G); },
+    hintLines: [['A', 'B'], ['B', 'G']],
+    hints: ['ひらいた 図では、ぴんと はった ひもは まっすぐな 線AG。よこ 8、たて 4 ＋ 2 ＝ 6 の 直角三角形ABG を 見る。', '', 'AG × AG ＝ 8×8 ＋ 6×6 ＝ 100'],
+    steps: [
+      { lines: [['A', 'G']], text: '切り口技（ひらく）：面を 平らに ひらくと、いちばん 短い 道は まっすぐな 線AG。' },
+      { lines: [['A', 'B'], ['B', 'G'], ['A', 'G']], text: '三角形ABG は 直角三角形：よこ AB ＝ 8、たて BG ＝ 4 ＋ 2 ＝ 6。' },
+      { lines: [['A', 'G']], text: 'ましかく技：AG × AG ＝ 64 ＋ 36 ＝ 100 → ひもの 長さ ＝ 10' }
+    ]
+  });
+  add({
+    id: 'c12d', ch: 'c12', lv: 'd', title: '四角すいの かべ', ans: [15, 1], unit: '', tech: ['c12', 'c5', 'c1'],
+    q: '底面が 1辺 6 の 正方形ABCD、高さ（てっぺんT から 底面の まん中O まで）が 4 の 四角すい。かべの 三角形TAB の 面積は いくつ？（M は AB の まん中）',
+    view: [-1.8, -1.6, 10.4, 7.6], init: {},
+    build: function () {
+      var V = { A: [0, 0, 0], B: [6, 0, 0], C: [6, 6, 0], D: [0, 6, 0], O: [3, 3, 0], M: [3, 0, 0], T: [3, 3, 4] }, g = { P: {}, V: V };
+      var LD = { A: 225, B: 315, C: 0, D: 150, O: 0, M: 270, T: 90 };
+      for (var k in V) g.P[k] = at(pr3(V[k]), { f: 1, ld: LD[k] });
+      g.center = pr3([3, 3, 1.5]);
+      g.polys = [{ pts: ['T', 'A', 'B'], k: 'ask' }];
+      g.segs = [{ a: 'A', b: 'D', k: 'dash' }, { a: 'D', b: 'C', k: 'dash' }, { a: 'T', b: 'D', k: 'dash' }, { a: 'T', b: 'O', k: 'dash' },
+        { a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'T', b: 'A' }, { a: 'T', b: 'B' }, { a: 'T', b: 'C' }];
+      g.dims = [{ a: 'A', b: 'B', text: '6', side: -1, t: 0.78 }, { a: 'B', b: 'C', text: '6', side: -1 }, { a: 'T', b: 'O', text: '4', side: -1, t: 0.4 }];
+      return g;
+    },
+    givens: [g3len('A', 'B', 6), g3len('B', 'C', 6), g3len('T', 'O', 4), g3perp('T', 'O', 'A', 'B'), g3perp('T', 'O', 'B', 'C'), g3perp('A', 'B', 'B', 'C'),
+      { t: 'O は 底面の まん中・M は AB の まん中', v: 0, f: function (g) { var V = g.V; return d3(V.O, [(V.A[0] + V.C[0]) / 2, (V.A[1] + V.C[1]) / 2, 0]) + d3(V.M, [(V.A[0] + V.B[0]) / 2, (V.A[1] + V.B[1]) / 2, 0]); } },
+      { t: '見取り図は 立体の 点を そのまま うつした もの', v: 0, f: function (g) { var e = 0; for (var k in g.V) e += dist(g.P[k], pr3(g.V[k])); return e; } }],
+    answer: function (g) { return area3(g.V.T, g.V.A, g.V.B); },
+    hintLines: [['T', 'M'], ['O', 'M']],
+    hints: ['T と M、O と M を むすぶ。三角形TOM は 直角三角形（TO ＝ 4、OM ＝ 3）。TM が かべの 三角形の 高さ。', '', 'TM × TM ＝ 4×4 ＋ 3×3 ＝ 25 → TM ＝ 5。面積 ＝ 6 × 5 ÷ 2'],
+    steps: [
+      { lines: [['T', 'O'], ['O', 'M'], ['T', 'M']], text: '切り口技：T・O・M を 通る 切り口は 直角三角形。OM は 6 ÷ 2 ＝ 3、TO ＝ 4。' },
+      { lines: [['T', 'M']], text: 'ましかく技：TM × TM ＝ 16 ＋ 9 ＝ 25 → TM ＝ 5。これが かべの 三角形の 高さ。' },
+      { lines: [['A', 'B'], ['T', 'M']], text: 'はんぶん技：面積 ＝ 6 × 5 ÷ 2 ＝ 15' }
+    ]
+  });
+
   function byCh(id) { for (var i = 0; i < CH.length; i++) if (CH[i].id === id) return CH[i]; return null; }
   CH.forEach(function (c, i) { c.index = i; });
   L.forEach(function (p, i) {
@@ -876,6 +1593,125 @@
         { d: 5, a: { x: 8, y: 5, k: 0.5 }, b: { x: 5, y: 7, k: 0.5 }, cap: 'わかっている 辺の 比を、知りたい 辺に 使う。これが「そっくり技」。' }
       ]
     }
+  };
+
+  /* ---------- 第2部の お手本 ---------- */
+  INTRO.c7 = {
+    view: [-6.8, -6.8, 6.8, 6.8],
+    build: function (s) {
+      var g = { P: {} }, O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 270 }); g.P.B = at(G.polar(O, 5, -30), { f: 1, hide: s.tri < 0.5 ? 1 : 0 }); g.P.A = at(G.polar(O, 5, s.th), { d: 1 });
+      g.circs = [{ c: 'O', r: 5 }];
+      g.segs = [{ a: 'O', b: 'A' }];
+      if (s.tri >= 0.5) { g.polys = [{ pts: ['O', 'A', 'B'] }]; g.segs.push({ a: 'O', b: 'B' }, { a: 'A', b: 'B' }); }
+      g.dims = [{ a: 'O', b: 'A', text: '5', side: 1 }];
+      return g;
+    },
+    watch: [{ t: 'A・B の きょり', f: function (g) { return g.P.B.hide ? NaN : dist(g.P.A, g.P.B); } }, w.len('O', 'A', { t: 'OA', same: 1 }), { t: 'OB', same: 1, f: function (g) { return g.P.B.hide ? NaN : dist(g.P.O, g.P.B); } }],
+    scenes: [
+      { d: 4, a: { th: 120, tri: 0 }, cap: '円の 中心O から、円の上の 点A までの 長さが「半径」。ここでは 5。' },
+      { d: 5, a: { th: 120, tri: 0 }, b: { th: 250, tri: 0 }, finger: 'A', cap: 'A を 円の上の どこへ うごかしても、OA は 5 の まま！' },
+      { d: 4.5, a: { th: 250, tri: 1 }, hl: [['O', 'A'], ['O', 'B']], cap: 'もう 1つの 点B も 同じ。OA ＝ OB だから、三角形OAB は 二等辺三角形。', big: 'OA ＝ OB ＝ 5' },
+      { d: 5.5, a: { th: 250, tri: 1 }, b: { th: 100, tri: 1 }, finger: 'A', marks: [{ at: 'A', a: 'B', b: 'O', text: '●', tr: 30 }, { at: 'B', a: 'O', b: 'A', text: '●', tr: 30 }], cap: '二等辺三角形は、下の 2つの 角（●）が いつも 等しい。' },
+      { d: 4.5, a: { th: 100, tri: 1 }, cap: '中心と むすんで 二等辺三角形を さがす。これが「おなじ半径技」。' }
+    ]
+  };
+  INTRO.c8 = {
+    view: [-6.6, -6.6, 6.6, 6.6],
+    build: function (s) {
+      var g = { P: {} }, O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 90 }); g.P.A = at(G.polar(O, 5, -140), { f: 1 }); g.P.B = at(G.polar(O, 5, -40), { f: 1 }); g.P.C = at(G.polar(O, 5, s.th), { d: 1, hide: s.c < 0.5 ? 1 : 0 });
+      g.circs = [{ c: 'O', r: 5 }];
+      g.segs = [{ a: 'O', b: 'A' }, { a: 'O', b: 'B' }];
+      g.angs = [{ at: 'O', a: 'A', b: 'B', text: '100°', rpx: 16 }];
+      if (s.c >= 0.5) { g.segs.push({ a: 'C', b: 'A' }, { a: 'C', b: 'B' }); g.angs.push({ at: 'C', a: 'A', b: 'B', text: clampA(G.angle(g.P.A, g.P.C, g.P.B)) + '°', k: 'ask', rpx: 24 }); }
+      return g;
+    },
+    watch: [{ t: '角CAB', u: '°', f: function (g) { return g.P.C.hide ? NaN : G.angle(g.P.C, g.P.A, g.P.B); } }, { t: '円周角ACB', u: '°', same: 1, f: function (g) { return g.P.C.hide ? NaN : G.angle(g.P.A, g.P.C, g.P.B); } }, { t: '中心角AOB', u: '°', same: 1, f: function () { return 100; } }],
+    scenes: [
+      { d: 4, a: { th: 70, c: 0 }, cap: '弧AB を 中心O から 見た 角を「中心角」と いう。ここでは 100°。' },
+      { d: 4.5, a: { th: 70, c: 1 }, cap: '同じ 弧AB を、円の上の 点C から 見た 角が「円周角」。はかると 50°。' },
+      { d: 5.5, a: { th: 70, c: 1 }, b: { th: 180, c: 1 }, finger: 'C', cap: 'C を うごかしても、円周角は 50° の まま！' },
+      { d: 5, a: { th: 180, c: 1 }, b: { th: 20, c: 1 }, finger: 'C', aux: [['C', 'O']], cap: 'C と O を むすぶと 二等辺三角形が 2つ（おなじ半径技）。だから ちょうど 半分に なる。' },
+      { d: 4.5, a: { th: 80, c: 1 }, cap: '円周角は 中心角の 半分。同じ 弧なら どこでも 同じ。これが「円周角技」。', big: '100 ÷ 2 ＝ 50' }
+    ]
+  };
+  INTRO.c9 = {
+    view: [-15, -7.6, 6.6, 7.6],
+    build: function (s) {
+      var g = { P: {} }, O = pt(0, 0), Pp = pt(-s.d, 0), T = G.circCirc(O, 5, G.mid(O, Pp), s.d / 2);
+      g.P.O = at(O, { f: 1, ld: 0 }); g.P.P = at(Pp, { d: 1, ld: 180 }); g.P.A = at(T[1], { ld: 80 }); g.P.B = at(T[0], { ld: 280, hide: s.two < 0.5 ? 1 : 0 });
+      g.circs = [{ c: 'O', r: 5 }];
+      g.segs = [{ a: 'P', b: 'A' }];
+      if (s.two >= 0.5) g.segs.push({ a: 'P', b: 'B' });
+      return g;
+    },
+    watch: [w.len('P', 'A', { t: 'PA' }), { t: 'PB', f: function (g) { return g.P.B.hide ? NaN : dist(g.P.P, g.P.B); } }, { t: 'PA と PB の 差', same: 1, f: function (g) { return g.P.B.hide ? NaN : Math.abs(dist(g.P.P, g.P.A) - dist(g.P.P, g.P.B)); } }],
+    scenes: [
+      { d: 4, a: { d: 13, two: 0 }, cap: '円に 1点だけで ふれる まっすぐな 線が「接線」。ふれる 点A が「接点」。' },
+      { d: 4.5, a: { d: 13, two: 0 }, aux: [['O', 'A']], rights: [{ at: 'A', a: 'O', b: 'P' }], cap: '接点と 中心を むすぶと、接線と かならず 直角に 交わる。' },
+      { d: 4.5, a: { d: 13, two: 1 }, cap: '外の 点P からは、接線が 2本 ひける（PA と PB）。' },
+      { d: 5.5, a: { d: 13, two: 1 }, b: { d: 8, two: 1 }, finger: 'P', cap: 'P を うごかすと 長さは かわる。でも PA と PB は いつも 同じ 長さ！' },
+      { d: 5, a: { d: 8, two: 1 }, b: { d: 13, two: 1 }, aux: [['O', 'A'], ['O', 'B'], ['O', 'P']], cap: '2つの 直角三角形が ぴったり 重なるから。これが「ぴったり接線技」。', big: 'PA ＝ PB' }
+    ]
+  };
+  INTRO.c10 = {
+    view: [-1.8, -7.6, 11.8, 7.6],
+    build: function (s) {
+      var g = paraFig(pt(0, 0), pt(10, 0), pt(s.x, s.y)); g.P.B.d = 1;
+      if (s.dg < 0.5) { g.segs = g.segs.slice(0, 4); g.P.O.hide = 1; }
+      return g;
+    },
+    watch: [w.len('A', 'B'), { t: 'BO と OD の 差', same: 1, f: function (g) { return g.P.O.hide ? NaN : Math.abs(dist(g.P.B, g.P.O) - dist(g.P.O, g.P.D)); } }, { t: 'AO', same: 1, f: function (g) { return g.P.O.hide ? NaN : dist(g.P.A, g.P.O); } }, { t: 'OC', same: 1, f: function (g) { return g.P.O.hide ? NaN : dist(g.P.O, g.P.C); } }],
+    scenes: [
+      { d: 4, a: { x: 3, y: -4, dg: 0 }, cap: '平行四辺形（むかいあう 辺が 平行な 四角形）。' },
+      { d: 4.5, a: { x: 3, y: -4, dg: 1 }, hl: [['A', 'C'], ['B', 'D']], cap: 'むかいの 角を むすぶ 線が「対角線」。2本は 点O で 交わる。' },
+      { d: 4.5, a: { x: 3, y: -4, dg: 1 }, hl: [['A', 'O'], ['O', 'C']], cap: 'O は、どちらの 対角線でも ちょうど まん中。AO ＝ OC ＝ 5。', big: 'AO ＝ OC・BO ＝ OD' },
+      { d: 5.5, a: { x: 3, y: -4, dg: 1 }, b: { x: 7, y: -5.5, dg: 1 }, finger: 'B', cap: '形を かえても、まん中で 交わるのは かわらない！' },
+      { d: 5, a: { x: 7, y: -5.5, dg: 1 }, b: { x: 5, y: -3.4, dg: 1 }, finger: 'B', cap: 'ひし形に すると 直角に 交わる。対角線で 三角形に 分けて 考える。これが「対角線技」。' }
+    ]
+  };
+  INTRO.c11 = {
+    view: [-2.2, -2.2, 11, 8],
+    build: function (s) {
+      var A = pt(0, 6), B = pt(0, 0), C = pt(s.b, 0), g = inFig(A, B, C);
+      g.P.C.f = 0; g.P.C.d = 1; g.P.A.ld = 135; g.P.B.ld = 225; g.P.C.ld = 315;
+      g.P.D.lb = ''; g.P.E.lb = ''; g.P.F.lb = '';
+      var r1 = function (v) { return Math.abs(v - Math.round(v)) < 0.005 ? String(Math.round(v)) : v.toFixed(1); };
+      g.dims = [{ a: 'A', b: 'B', text: '6', side: 1, t: 0.8 }, { a: 'B', b: 'C', text: r1(s.b), side: -1, t: 0.8, off: 20 }, { a: 'A', b: 'C', text: r1(dist(A, C)), side: 1, t: 0.6 }];
+      return g;
+    },
+    watch: [{ t: '三角形の 面積', f: function (g) { return G.area(g.P.A, g.P.B, g.P.C); } },
+      { t: '半径 × まわり ÷ 2', f: function (g) { return g.vals.r * (dist(g.P.A, g.P.B) + dist(g.P.B, g.P.C) + dist(g.P.C, g.P.A)) / 2; } },
+      { t: '2つの 差', same: 1, f: function () { return 0; } }],
+    scenes: [
+      { d: 4, a: { b: 8 }, cap: '三角形の 3つの 辺に ぴったり ふれる 円（中の 円）。中心は I。' },
+      { d: 4.5, a: { b: 8 }, hl: [['I', 'D'], ['I', 'E'], ['I', 'F']], rights: [{ at: 'D', a: 'I', b: 'C' }, { at: 'E', a: 'I', b: 'C' }, { at: 'F', a: 'I', b: 'A' }], cap: '中心から 辺までは どれも 半径。接線だから 辺と 直角（ぴったり接線技）。' },
+      { d: 5, a: { b: 8 }, aux: [['I', 'A'], ['I', 'B'], ['I', 'C']], cap: '中心と 3つの 角を むすぶと 三角形が 3つ。高さは ぜんぶ 半径！', big: '面積 ＝ 半径 × まわり ÷ 2' },
+      { d: 5.5, a: { b: 8 }, b: { b: 4.5 }, finger: 'C', aux: [['I', 'A'], ['I', 'B'], ['I', 'C']], cap: '形を かえても「面積 ＝ 半径 × まわりの 長さ ÷ 2」は かわらない。' },
+      { d: 5, a: { b: 4.5 }, b: { b: 8 }, aux: [['I', 'A'], ['I', 'B'], ['I', 'C']], cap: '24 ＝ 半径 × 24 ÷ 2 → 半径 2。中心を むすぶ「外の円・中の円技」。', big: '24 ＝ 半径 × 12' }
+    ]
+  };
+  INTRO.c12 = {
+    view: [-1.8, -1.6, 7.4, 14.6],
+    build: function (s) {
+      var g = box3(4, 3, s.h, { G: 'd' });
+      g.P.G.f = 0;
+      if (s.cut > 0.5) { g.polys = [{ pts: ['A', 'C', 'G'], k: 'ask' }]; g.segs.push({ a: 'A', b: 'C', k: 'ask' }); }
+      g.segs.push({ a: 'A', b: 'G', k: 'ask' });
+      var r1 = function (v) { return Math.abs(v - Math.round(v)) < 0.005 ? String(Math.round(v)) : v.toFixed(1); };
+      g.dims = [{ a: 'A', b: 'B', text: '4', side: -1 }, { a: 'B', b: 'C', text: '3', side: -1 }, { a: 'C', b: 'G', text: r1(s.h), side: -1 }];
+      return g;
+    },
+    watch: [{ t: 'ななめの 線AG', f: function (g) { return d3(g.V.A, g.V.G); } }, { t: '底の ななめAC', same: 1, f: function (g) { return d3(g.V.A, g.V.C); } },
+      { t: '切り口の 角C', u: '°', same: 1, f: function (g) { var V = g.V; return Math.acos(dot3(V.C, V.A, V.C, V.G) / (d3(V.C, V.A) * d3(V.C, V.G))) * 180 / Math.PI; } }],
+    scenes: [
+      { d: 4, a: { h: 12, cut: 0 }, hl: [['A', 'G']], cap: '箱（直方体）の 中を ななめに 通る 線AG。長さを 知りたい。' },
+      { d: 5, a: { h: 12, cut: 0 }, hl: [['A', 'B'], ['B', 'C'], ['A', 'C']], cap: 'まず 底の 面だけを 見る。4 と 3 の 直角三角形 → ましかく技で AC ＝ 5。', big: '4×4 ＋ 3×3 ＝ 5×5' },
+      { d: 4.5, a: { h: 12, cut: 1 }, hl: [['A', 'C'], ['C', 'G'], ['A', 'G']], cap: 'つぎに、AC と 高さCG で できる「切り口」の 三角形ACG を 見る。' },
+      { d: 5.5, a: { h: 12, cut: 1 }, b: { h: 7, cut: 1 }, finger: 'G', cap: '高さを かえても、切り口の 角C は いつも 直角（柱は 底に まっすぐ 立つ）。' },
+      { d: 5, a: { h: 7, cut: 1 }, b: { h: 12, cut: 1 }, cap: '5×5 ＋ 12×12 ＝ 13×13 → AG ＝ 13。立体は 切り口を 平らに かき直す。これが「切り口技」。', big: 'AG ＝ 13' }
+    ]
   };
 
   /* 今日の算額：日付（YYYY-MM-DD）から 本番の 問題 1つ。同じ 日付なら みんな 同じ */

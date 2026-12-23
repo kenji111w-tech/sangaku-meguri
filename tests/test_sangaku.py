@@ -11,9 +11,16 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = REPO / 'docs' / 'shots'
 SHOTS.mkdir(parents=True, exist_ok=True)
 IDS = ['c1p', 'c1a', 'c1b', 'c1c', 'c2p', 'c2a', 'c2b', 'c2c', 'c3p', 'c3a', 'c3b', 'c3c', 'c4p', 'c4a', 'c4b', 'c4c',
-       'c5p', 'c5a', 'c5b', 'c5c', 'c5d', 'c6p', 'c6a', 'c6b', 'c6c', 'c6d']
-CHS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
+       'c5p', 'c5a', 'c5b', 'c5c', 'c5d', 'c6p', 'c6a', 'c6b', 'c6c', 'c6d',
+       'c7p', 'c7a', 'c7b', 'c7c', 'c8p', 'c8a', 'c8b', 'c8c', 'c9p', 'c9a', 'c9b', 'c9c', 'c10p', 'c10a', 'c10b', 'c10c',
+       'c11p', 'c11a', 'c11b', 'c11c', 'c11d', 'c12p', 'c12a', 'c12b', 'c12c', 'c12d']
+CHS1 = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
+CHS2 = ['c7', 'c8', 'c9', 'c10', 'c11', 'c12']
+CHS = CHS1 + CHS2
+NCH = len(CHS)
+def ch_of(pid): return pid[:-1]
 MAINS = [i for i in IDS if not i.endswith('p')]
+TOT = len(MAINS) * 3
 # 答えの 検算（プログラムとは 別に、公式から 手で 立てた 式）
 BY_HAND = {
     'c1p': 6 * 4 / 2, 'c1a': 8 * 5 / 2, 'c1b': 10 * 7 / 2, 'c1c': 9 * 5 / 2 - 3 * 5 / 2,
@@ -23,6 +30,13 @@ BY_HAND = {
     'c5p': math.sqrt(3 ** 2 + 4 ** 2), 'c5a': math.sqrt(13 ** 2 - 5 ** 2), 'c5b': 6 * math.sqrt(5 ** 2 - 3 ** 2) / 2, 'c5c': 10 * 10,
     'c5d': 12 * math.sqrt(10 ** 2 - 6 ** 2) / 10,
     'c6p': 3 * (8 / 4), 'c6a': 9 * 2 / 3, 'c6b': 10 * 6 / (6 + 9), 'c6c': 9 * (1 / 3) + 3 * (2 / 3), 'c6d': 3 * 6 / (3 + 6),
+    # 第2部
+    'c7p': 5 + 5, 'c7a': (180 - 80) / 2, 'c7b': math.sqrt(5 ** 2 - 4 ** 2), 'c7c': math.sqrt(13 ** 2 - 12 ** 2) + math.sqrt(13 ** 2 - 5 ** 2),
+    'c8p': 100 / 2, 'c8a': 140 / 2, 'c8b': 35, 'c8c': 180 - 110,
+    'c9p': 12, 'c9a': math.sqrt(13 ** 2 - 5 ** 2), 'c9b': 7 + 8 - 9, 'c9c': math.sqrt((9 + 4) ** 2 - (9 - 4) ** 2),
+    'c10p': 10 / 2, 'c10a': 8 * 6 / 2, 'c10b': math.sqrt(4 ** 2 + 3 ** 2), 'c10c': 48 / 4,
+    'c11p': 5 + 3, 'c11a': 2 * (6 * 8 / 2) / (6 + 8 + 10), 'c11b': 12 ** 2 / (2 * (6 + 12)), 'c11c': 2 * 84 / (13 + 14 + 15), 'c11d': 5 * 5 * 6 / (4 * (6 * 4 / 2)),
+    'c12p': math.sqrt(4 ** 2 + 3 ** 2), 'c12a': math.sqrt(8 ** 2 + 6 ** 2) * 5, 'c12b': math.sqrt(4 ** 2 + 3 ** 2 + 12 ** 2), 'c12c': math.sqrt(8 ** 2 + (4 + 2) ** 2), 'c12d': 6 * math.sqrt(4 ** 2 + 3 ** 2) / 2,
 }
 
 fails = []
@@ -96,12 +110,12 @@ with sync_playwright() as p:
     print('[1] ぜんぶの 問題の 検算：答え ＝ 座標からの 計算 ＝ 手で 立てた 式（はじめの 図＋動かした 図 200とおり）')
     ctx, pg, errs = open_page(b, save=ALL_SEEN)
     ids = pg.evaluate('SangakuData.problems.map(p=>p.id)')
-    ok(ids == IDS and 25 <= len(ids) <= 30, '問題は %d問（ためし 6 ＋ 本番 %d）' % (len(ids), len(MAINS)), ids)
+    ok(ids == IDS and 25 <= len([i for i in ids if ch_of(i) in CHS1]) <= 30 and 25 <= len([i for i in ids if ch_of(i) in CHS2]) <= 30, '問題は %d問（ためし %d ＋ 本番 %d。第1部 26・第2部 26）' % (len(ids), NCH, len(MAINS)), ids)
     st = pg.evaluate('''() => ({ parts: SangakuData.parts.map(p => [p.id, !!p.soon, SangakuData.chaptersOf(p.id).length]),
       chs: SangakuData.chapters.map(c => ({ id: c.id, part: c.part, intro: !!SangakuData.intro[c.id], prac: !!SangakuData.practiceOf(c.id), mains: SangakuData.mainsOf(c.id).map(p => p.lv).join(''), tech: c.tech, rule: c.rule })) })''')
-    ok(st['parts'] == [['p1', False, 6], ['p2', True, 0], ['p3', True, 0]], '部は 3つ：第1部に 神社 6つ、第2部・第3部は じゅんび中', st['parts'])
+    ok(st['parts'] == [['p1', False, 6], ['p2', False, 6], ['p3', True, 0]], '部は 3つ：第1部・第2部に 神社 6つずつ、第3部は じゅんび中', st['parts'])
     ok([c['id'] for c in st['chs']] == CHS and all(c['intro'] and c['prac'] and c['mains'][:3] == 'abc' and c['tech'].endswith('技') and c['rule'] for c in st['chs']), 'どの 神社にも お手本・ためし・本番（初級→中級→上級）・崩し方（技）が ある', st['chs'])
-    ok(len(set(c['tech'] for c in st['chs'])) == 6, '崩し方は 6つ：' + '・'.join(c['tech'] for c in st['chs']))
+    ok(len(set(c['tech'] for c in st['chs'])) == NCH and [c['part'] for c in st['chs']] == ['p1'] * 6 + ['p2'] * 6, '崩し方は 12：' + '・'.join(c['tech'] for c in st['chs']))
     res = pg.evaluate('''() => SangakuData.problems.map(p => {
       let seed = 20261223; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
       const want = p.ans[0] / p.ans[1], s = SangakuData.newState(p), names = Object.keys(p.handles), g0 = p.build(SangakuData.newState(p));
@@ -255,11 +269,11 @@ with sync_playwright() as p:
     print('[7] 道のり：お手本 → ためし → 本番 → カード → 次の 神社（章の 順番どおりに ひらく）')
     ctx, pg, errs = open_page(b)
     pg.click('#btn-start'); ok(sg(pg, 'screen()') == 'map', 'はじめる → 道のり')
-    ok(pg.locator('.pin').count() == 6 and pg.locator('.pin.locked').count() == 5 and pg.locator('.stop.now #pin-c1').count() == 1, '一本道に 神社が 6つ。はじめは 1つ目だけ ひらいていて、キュッポは そこに いる')
+    ok(pg.locator('.pin').count() == NCH and pg.locator('#part-p1 .pin').count() == 6 and pg.locator('#part-p2 .pin').count() == 6 and pg.locator('.pin.locked').count() == NCH - 1 and pg.locator('.stop.now #pin-c1').count() == 1, '一本道に 神社が 第1部 6つ・第2部 6つ。はじめは 1つ目だけ ひらいていて、キュッポは そこに いる')
     order = pg.evaluate("[...document.querySelectorAll('.pin')].map(e=>[e.id,Math.round(e.getBoundingClientRect().top),Math.round(e.getBoundingClientRect().left)])")
-    ok([o[0] for o in order] == ['pin-' + c for c in CHS] and all(order[i][1] < order[i + 1][1] for i in range(5)) and len(set(o[2] for o in order)) == 1, '神社は 上から 下へ 1列（順番が ひと目で わかる）', order)
-    ok(pg.locator('.part').count() == 3 and pg.locator('.part.soon').count() == 2 and pg.locator('.part.soon button, .part.soon a').count() == 0 and pg.inner_text('#part-p2 .soon-box') == 'つづきは じゅんび中' and '第3部' in pg.inner_text('#part-p3'), '第2部・第3部は「つづきは じゅんび中」と 見える（入口は ない）')
-    pg.locator('#part-p2').scroll_into_view_if_needed(); pg.click('#part-p2'); pg.click('#part-p3'); ok(sg(pg, 'screen()') == 'map', 'じゅんび中の 部は さわっても 入れない')
+    ok([o[0] for o in order] == ['pin-' + c for c in CHS] and all(order[i][1] < order[i + 1][1] for i in range(NCH - 1)) and len(set(o[2] for o in order)) == 1, '神社は 上から 下へ 1列（順番が ひと目で わかる）', order)
+    ok(pg.locator('.part').count() == 3 and pg.locator('.part.soon').count() == 1 and pg.locator('.part.soon button, .part.soon a').count() == 0 and pg.inner_text('#part-p3 .soon-box') == 'つづきは じゅんび中' and '第3部' in pg.inner_text('#part-p3') and '円と 四角形' in pg.inner_text('#part-p2 .part-h'), '第2部の 道が 見える・第3部は「つづきは じゅんび中」（入口は ない）')
+    pg.locator('#part-p3').scroll_into_view_if_needed(); pg.click('#part-p3'); pg.click('#pin-c7'); ok(sg(pg, 'screen()') == 'map' and 'ふくろう天神' in pg.inner_text('#pin-c7'), 'じゅんび中の 部・まだ ひらいていない 第2部は さわっても 入れない（ふくろう天神の あと と 出る）', pg.inner_text('#pin-c7'))
     pg.wait_for_timeout(100); pg.evaluate('scrollTo(0,0)'); pg.screenshot(path=str(SHOTS / 'map.png'))
     pg.click('#pin-c2'); ok(sg(pg, 'screen()') == 'map' and 'こねこ稲荷' in pg.inner_text('#map-note'), 'ひらいていない 神社には 入れない（どうすれば ひらくか 出る）', pg.inner_text('#map-note'))
     pg.click('#pin-c1'); it = sg(pg, 'intro()')
@@ -292,8 +306,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(700); pg.screenshot(path=str(SHOTS / 'card_get.png'))
     ok(pg.inner_text('#clear-next') == 'つぎの 問題へ' and pg.inner_text('#clear-back') == 'つぎの 神社へ', 'カードを もらった ところで「つぎの 問題へ（上級）」か「つぎの 神社へ」を えらべる', (pg.inner_text('#clear-next'), pg.inner_text('#clear-back')))
     pg.click('#clear-back')
-    ok(sg(pg, 'screen()') == 'map' and pg.locator('.pin.locked').count() == 4 and pg.locator('.stop.done #pin-c1').count() == 1 and pg.locator('.stop.now #pin-c2').count() == 1 and 'カード' in pg.inner_text('#pin-c1'), '道のり：1つ目に「済」と カードの しるし・2つ目が ひらいて キュッポが 進む（上級を とかなくても）')
-    ok(pg.locator('.stop.gold').count() == 0 and pg.locator('.pin-gold').count() == 0 and '金の しるし 0 / 6' in pg.inner_text('.stop.goal'), 'まだ 金の しるしは ない（地図）', pg.inner_text('.stop.goal'))
+    ok(sg(pg, 'screen()') == 'map' and pg.locator('.pin.locked').count() == NCH - 2 and pg.locator('.stop.done #pin-c1').count() == 1 and pg.locator('.stop.now #pin-c2').count() == 1 and 'カード' in pg.inner_text('#pin-c1'), '道のり：1つ目に「済」と カードの しるし・2つ目が ひらいて キュッポが 進む（上級を とかなくても）')
+    ok(pg.locator('.stop.gold').count() == 0 and pg.locator('.pin-gold').count() == 0 and '金の しるし 0 / 6' in pg.inner_text('#part-p1 .stop.goal'), 'まだ 金の しるしは ない（地図）', pg.inner_text('#part-p1 .stop.goal'))
     ok('すずめ神社の 初級と 中級を とくと ひらく' in pg.inner_text('#pin-c3'), 'ひらいていない 神社の 文言：「○○の 初級と 中級を とくと ひらく」', pg.inner_text('#pin-c3'))
     pg.click('#btn-map-book'); ok(pg.locator('#card-c1.gold').count() == 0 and '金の しるし' in pg.inner_text('#card-c1 .gold-todo') and '2 / 3' in pg.inner_text('#card-c1 .gold-todo') and '初級と 中級' in pg.inner_text('#card-c2'), 'カード帳：金の しるしは まだ（のこり 2 / 3 と 出る）', pg.inner_text('#card-c1'))
     pg.click('#btn-book-back'); pg.click('#pin-c1'); ok(pg.locator('#ema-c1c.locked').count() == 0, '上級は あとから いつでも ちょうせん できる')
@@ -302,34 +316,42 @@ with sync_playwright() as p:
     ok(pg.is_visible('#card-get') and '金の しるし' in pg.inner_text('#card-get') and pg.locator('#card-get .tcard.gold').count() == 1, '本番を ぜんぶ とくと カードに「金の しるし（全問クリア）」が つく', pg.inner_text('#card-get'))
     pg.wait_for_timeout(700); pg.screenshot(path=str(SHOTS / 'card_gold.png'))
     pg.click('#clear-next')
-    ok(sg(pg, 'screen()') == 'map' and pg.locator('.stop.gold #pin-c1').count() == 1 and pg.inner_text('.stop.gold .stop-no') == '金' and '金の しるし' in pg.inner_text('#pin-c1 .pin-gold') and '金の しるし 1 / 6' in pg.inner_text('.stop.goal'), '地図：1つ目に 金の しるし（番号が「金」・ふだに「★ 金の しるし」・ゴールに 1 / 6）')
+    ok(sg(pg, 'screen()') == 'map' and pg.locator('.stop.gold #pin-c1').count() == 1 and pg.inner_text('.stop.gold .stop-no') == '金' and '金の しるし' in pg.inner_text('#pin-c1 .pin-gold') and '金の しるし 1 / 6' in pg.inner_text('#part-p1 .stop.goal'), '地図：1つ目に 金の しるし（番号が「金」・ふだに「★ 金の しるし」・ゴールに 1 / 6）')
     pg.screenshot(path=str(SHOTS / 'map_gold.png'))
     pg.click('#pin-c3'); ok(sg(pg, 'screen()') == 'map', '3つ目は まだ（順番は とばせない）')
-    pg.click('#btn-map-book'); ok(sg(pg, 'screen()') == 'book' and pg.locator('#book .tcard').count() == 6 and pg.locator('#book .tcard.none').count() == 5 and 'はんぶん技' in pg.inner_text('#card-c1') and '底辺 × 高さ ÷ 2' in pg.inner_text('#card-c1') and 'すべらせ技' not in pg.inner_text('#book'), 'カード帳：もらった カードは 技の 名前と 決まりが 見返せる・まだの 技は「？？？」')
+    pg.click('#btn-map-book'); ok(sg(pg, 'screen()') == 'book' and pg.locator('#book .tcard').count() == NCH and pg.locator('#book .tcard.none').count() == NCH - 1 and pg.locator('#book .book-part').count() == 2 and 'はんぶん技' in pg.inner_text('#card-c1') and '底辺 × 高さ ÷ 2' in pg.inner_text('#card-c1') and 'すべらせ技' not in pg.inner_text('#book'), 'カード帳：もらった カードは 技の 名前と 決まりが 見返せる・まだの 技は「？？？」')
     ok(pg.locator('#card-c1.gold').count() == 1 and '全問クリア' in pg.inner_text('#card-c1 .gold-mark') and pg.locator('#book .tcard.gold').count() == 1, 'カード帳：金の しるし（全問クリア）が わかる')
     ok(pg.evaluate(INK.replace("document.getElementById('%s')", "document.querySelector('#card-c1 canvas')")) > 300, 'カードに 図が かいてある')
     pg.screenshot(path=str(SHOTS / 'book.png'))
     pg.reload(); pg.wait_for_timeout(300)
-    ok('カード 1 / 6' in pg.inner_text('#start-sub') and '★ 9 / 60' in pg.inner_text('#start-sub'), 'とじて 開いても 記録が のこる（カード 1 / 6・★ 9 / 60）', pg.inner_text('#start-sub'))
+    ok('カード 1 / %d' % NCH in pg.inner_text('#start-sub') and '★ 9 / %d' % TOT in pg.inner_text('#start-sub'), 'とじて 開いても 記録が のこる（カード 1 / 12・★ 9）', pg.inner_text('#start-sub'))
     keys = pg.evaluate('Object.keys(localStorage)'); ok(keys and all(k.startswith('sangaku-meguri.') for k in keys), '記録の キーは sangaku-meguri. で はじまる', keys)
-    pg.click('#btn-start'); ok(pg.locator('.stop.gold #pin-c1').count() == 1 and pg.locator('.pin.locked').count() == 4, '読みこみ後も 金の しるし・ひらいた 神社は そのまま')
+    pg.click('#btn-start'); ok(pg.locator('.stop.gold #pin-c1').count() == 1 and pg.locator('.pin.locked').count() == NCH - 2, '読みこみ後も 金の しるし・ひらいた 神社は そのまま')
     pg.click('#btn-map-book'); ok(pg.locator('#card-c1.gold').count() == 1, '読みこみ後も カード帳に 金の しるし'); pg.click('#btn-book-back')
     pg.click('#pin-c1'); ok(sg(pg, 'screen()') == 'shrine' and pg.is_hidden('#intro') and pg.locator('#shrine-seal .tcard.gold').count() == 1, '2回目からは お手本を はさまない（絵馬から 見られる）・神社にも 金の カード')
     pg.click('#btn-shrine-back'); pg.click('#pin-c2'); ok(sg(pg, 'intro()')['open'] and sg(pg, 'intro()')['ch'] == 'c2', '次の 神社でも、はじめは お手本から'); pg.click('#intro-skip')
-    for k, c in enumerate(CHS[1:], start=2):
+    for k, c in enumerate(CHS1[1:], start=2):
         solve(pg, c + 'p'); solve(pg, c + 'a'); sg(pg, "show('map')")
-        ok(len(sg(pg, 'save()')['cards']) == k - 1 and pg.locator('.pin.locked').count() == 6 - k, '%s 初級だけ → まだ カードなし・次は ひらかない' % c)
+        ok(len(sg(pg, 'save()')['cards']) == k - 1 and pg.locator('.pin.locked').count() == NCH - k, '%s 初級だけ → まだ カードなし・次は ひらかない' % c)
         solve(pg, c + 'b'); sg(pg, "show('map')")
-        ok(len(sg(pg, 'save()')['cards']) == k and pg.locator('.pin.locked').count() == 6 - min(6, k + 1) and pg.locator('.stop.gold').count() == 1, '%s 初級＋中級 → カード %d まい・次が ひらく（金は まだ）' % (c, k))
-    pg.reload(); pg.wait_for_timeout(300); ok('カード 6 / 6' in pg.inner_text('#start-sub') and '★ 39 / 60' in pg.inner_text('#start-sub'), '初級・中級だけで カード 6まい（★ 39 / 60）。読みこみ後も 同じ', pg.inner_text('#start-sub'))
-    pg.click('#btn-start'); ok(pg.locator('.stop.goal.done').count() == 1 and pg.locator('.stop.gold').count() == 1 and '金の しるし 1 / 6' in pg.inner_text('.stop.goal'), 'カード 6まいで 第1部 ゴール（金の しるしは 1 / 6）')
+        ok(len(sg(pg, 'save()')['cards']) == k and pg.locator('.pin.locked').count() == NCH - k - 1 and pg.locator('.stop.gold').count() == 1, '%s 初級＋中級 → カード %d まい・次が ひらく（金は まだ）' % (c, k))
+    ok(pg.locator('#pin-c7.locked').count() == 0 and pg.locator('.stop.now #pin-c7').count() == 1 and pg.locator('#part-p1 .stop.goal.done').count() == 1 and '金の しるし 1 / 6' in pg.inner_text('#part-p1 .stop.goal'), 'ふくろう天神の カードを とると 第1部 ゴール → 第2部の 道（りす神社）が ひらく')
+    pg.locator('#part-p2').scroll_into_view_if_needed(); pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'map_part2.png'))
+    pg.click('#pin-c7'); it = sg(pg, 'intro()'); ok(sg(pg, 'screen()') == 'shrine' and it['open'] and it['ch'] == 'c7' and pg.inner_text('#intro-title') == 'おなじ半径技', '第2部の 神社でも はじめは お手本から', it); pg.click('#intro-skip')
+    pg.reload(); pg.wait_for_timeout(300); ok('カード 6 / %d' % NCH in pg.inner_text('#start-sub') and '★ 39 / %d' % TOT in pg.inner_text('#start-sub'), '初級・中級だけで 第1部の カード 6まい（★ 39）。読みこみ後も 同じ', pg.inner_text('#start-sub'))
+    for k, c in enumerate(CHS2, start=7):
+        solve(pg, c + 'p'); solve(pg, c + 'a'); sg(pg, "show('map')")
+        ok(len(sg(pg, 'save()')['cards']) == k - 1 and pg.locator('.pin.locked').count() == NCH - k, '第2部 %s 初級だけ → まだ カードなし' % c)
+        solve(pg, c + 'b'); sg(pg, "show('map')")
+        ok(len(sg(pg, 'save()')['cards']) == k and pg.locator('.pin.locked').count() == max(0, NCH - k - 1), '第2部 %s 初級＋中級 → カード %d まい・次が ひらく' % (c, k))
+    ok(pg.locator('#part-p2 .stop.goal.done').count() == 1 and '金の しるし 0 / 6' in pg.inner_text('#part-p2 .stop.goal') and pg.locator('.part.soon').count() == 1, '第2部も カード 6まいで ゴール（第3部は じゅんび中の まま）')
     solve(pg, 'c5c'); ok(pg.is_hidden('#card-get'), 'ちょうせんが のこっている 神社は、上級を といても まだ 金では ない')
     solve(pg, 'c5d'); ok(pg.is_visible('#card-get') and pg.locator('#card-get .tcard.gold').count() == 1, 'ちょうせんまで とくと 金の しるし（うさぎ明神）')
-    for pid in MAINS: 
+    for pid in MAINS:
         if not sg(pg, 'save()')['stars'].get(pid): solve(pg, pid)
     sg(pg, "show('map')")
-    sv = sg(pg, 'save()'); ok(len(sv['cards']) == 6 and sum(sv['stars'].values()) == 60 and pg.locator('.stop.gold').count() == 6 and '金の しるし 6 / 6' in pg.inner_text('.stop.goal') and 'めんきょ' in pg.inner_text('.stop.goal'), 'ぜんぶ とくと カード 6まい・★ 60・金の しるし 6 / 6', sv)
-    pg.locator('.stop.goal').scroll_into_view_if_needed(); pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'map_goal.png'))
+    sv = sg(pg, 'save()'); ok(len(sv['cards']) == NCH and sum(sv['stars'].values()) == TOT and pg.locator('.stop.gold').count() == NCH and '金の しるし 6 / 6' in pg.inner_text('#part-p1 .stop.goal') and '金の しるし 6 / 6' in pg.inner_text('#part-p2 .stop.goal'), 'ぜんぶ とくと カード 12まい・★ %d・金の しるし 12' % TOT, sv)
+    pg.locator('#part-p1 .stop.goal').scroll_into_view_if_needed(); pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'map_goal.png'))
     ok(not errs, 'エラー 0', errs); ctx.close()
 
     print('[8] お手本アニメ（字幕つき・スキップ・もう一度）')
@@ -369,16 +391,22 @@ with sync_playwright() as p:
         pg.click('#btn-start'); n = pg.locator('.pin').count(); pg.click('#btn-map-book'); m = pg.locator('#book .tcard').count(); sg(pg, "open('c1a')"); pg.wait_for_timeout(100)
         st = pg.inner_text('#p-stars')
         solve(pg, 'c1b')
-        ok(n == 6 and m == 6 and not errs and sg(pg, 'save()')['v'] == 2 and sg(pg, 'save()')['stars'].get('c1b') == 3, name + ' → エラーなしで 遊べる', (errs, sg(pg, 'save()')))
-        if 'z9a' in sv: sg(pg, "show('title')"); ok('★ 6 / 60' in pg.inner_text('#start-sub') and 'カード 1 / 6' in pg.inner_text('#start-sub'), '知らない id は 数えない（★ 6 / 60・知らない 章の カードも 数えない）・いまの 章の 記録は そのまま', pg.inner_text('#start-sub'))
-        if sv == OLD: sg(pg, "show('title')"); ok('★ 3 / 60' in pg.inner_text('#start-sub'), '前の 版の ★は ひきつがず はじめから（作り直しの ため）', pg.inner_text('#start-sub'))
+        ok(n == NCH and m == NCH and not errs and sg(pg, 'save()')['v'] == 2 and sg(pg, 'save()')['stars'].get('c1b') == 3, name + ' → エラーなしで 遊べる', (errs, sg(pg, 'save()')))
+        if 'z9a' in sv: sg(pg, "show('title')"); ok('★ 6 / %d' % TOT in pg.inner_text('#start-sub') and 'カード 1 / %d' % NCH in pg.inner_text('#start-sub'), '知らない id は 数えない（★ 6 / 60・知らない 章の カードも 数えない）・いまの 章の 記録は そのまま', pg.inner_text('#start-sub'))
+        if sv == OLD: sg(pg, "show('title')"); ok('★ 3 / %d' % TOT in pg.inner_text('#start-sub'), '前の 版の ★は ひきつがず はじめから（作り直しの ため）', pg.inner_text('#start-sub'))
         ctx.close()
 
     ctx, pg, errs = open_page(b, save='{"v":2,"stars":{"c1a":3,"c1b":2},"prac":{"c1p":true},"seen":{"c1":true}}')
-    pg.click('#btn-start'); ok(sg(pg, 'save()')['cards'].get('c1') and pg.locator('.pin.locked').count() == 4 and pg.locator('.stop.gold').count() == 0 and not errs, '前の きまりの ころの 記録（初級・中級は といたが カードが ない）→ 開いた ときに カードを わたす', sg(pg, 'save()'))
+    pg.click('#btn-start'); ok(sg(pg, 'save()')['cards'].get('c1') and pg.locator('.pin.locked').count() == NCH - 2 and pg.locator('.stop.gold').count() == 0 and not errs, '前の きまりの ころの 記録（初級・中級は といたが カードが ない）→ 開いた ときに カードを わたす', sg(pg, 'save()'))
     ctx.close()
     ctx, pg, errs = open_page(b, save='{"v":2,"stars":{"c1a":3,"c1b":2,"c1c":1},"cards":{"c1":"2026-12-01"},"seen":{"c1":true}}')
     pg.click('#btn-start'); ok(pg.locator('.stop.gold #pin-c1').count() == 1 and sg(pg, 'save()')['cards']['c1'] == '2026-12-01', '金の しるしは ★の 記録から 決まる（保存した 記録を 読みこんでも 同じ・もらった 日は そのまま）')
+    ctx.close()
+
+    P1DONE = '{"v":2,"stars":{' + ','.join('"%s":3' % i for i in MAINS if ch_of(i) in CHS1) + '},"prac":{},"seen":{"c1":true,"c2":true,"c3":true,"c4":true,"c5":true,"c6":true},"cards":{' + ','.join('"%s":"2026-12-20"' % c for c in CHS1) + '}}'
+    ctx, pg, errs = open_page(b, save=P1DONE)
+    ok('カード 6 / %d' % NCH in pg.inner_text('#start-sub') and '★ 60 / %d' % TOT in pg.inner_text('#start-sub'), '第2部が できる 前の 記録（第1部を ぜんぶ クリア）は そのまま 使える（カード 6・★ 60）', pg.inner_text('#start-sub'))
+    pg.click('#btn-start'); ok(pg.locator('#part-p1 .stop.gold').count() == 6 and pg.locator('#pin-c7.locked').count() == 0 and pg.locator('.pin.locked').count() == 5 and pg.locator('.stop.now #pin-c7').count() == 1 and not errs, 'その 記録で 開くと 第2部の 1つ目（りす神社）が ひらいていて、キュッポが そこに いる', errs)
     ctx.close()
 
     print('[10] 今日の算額：同じ 日付なら 同じ 問題')
@@ -387,8 +415,8 @@ with sync_playwright() as p:
     ctx2, pg2, errs2 = open_page(b, w=1280, h=800, mobile=False)
     a2 = pg2.evaluate("SangakuData.dailyIndex('2026-12-23')"); ctx2.close()
     ok(a[0] == a[1] == a2 and 0 <= a[0] < len(MAINS), '同じ 日付 → 同じ 問題（べつの 端末でも）', (a, a2))
-    days = pg.evaluate("Array.from({length:150},(_,i)=>{const d=new Date(2026,11,23+i);return SangakuData.dailyIndex(SangakuData.dateStr(d))})")
-    ok(len(set(days)) == len(MAINS) and sum(1 for i in range(1, 150) if days[i] == days[i - 1]) < 20, '日が かわると 問題も かわる（150日で 本番 %d問 ぜんぶ 出る）' % len(MAINS), sorted(set(days)))
+    days = pg.evaluate("Array.from({length:400},(_,i)=>{const d=new Date(2026,11,23+i);return SangakuData.dailyIndex(SangakuData.dateStr(d))})")
+    ok(len(set(days)) == len(MAINS) and sum(1 for i in range(1, 400) if days[i] == days[i - 1]) < 30, '日が かわると 問題も かわる（400日で 本番 %d問 ぜんぶ 出る）' % len(MAINS), sorted(set(days)))
     want = sg(pg, 'daily()'); ok(want == MAINS[pg.evaluate('SangakuData.dailyIndex(SangakuData.dateStr(new Date()))')], '今日の 問題 ＝ 今日の 日付から 決まる 本番の 1問')
     pg.click('#btn-daily'); ok(sg(pg, 'screen()') == 'play' and sg(pg, 'problem()') == want and '今日の算額' in pg.inner_text('#p-shrine') and '技' in pg.inner_text('#p-shrine'), 'タイトルの「今日の算額」→ その 問題（どの 技の 問題かも 出る）')
     type_answer(pg, ans_text(pg, want)); pg.click('#btn-ok'); pg.wait_for_selector('#clear:not([hidden])')
@@ -430,6 +458,7 @@ with sync_playwright() as p:
         ok(len(kb) == 12 and all(k[0] >= 44 and k[1] >= 38 for k in kb), tag + ' 数字キー 12こ が 押しやすい 大きさ', kb[:2])
         if (w, h) == (1280, 800):
             sg(pg, "open('c3c')"); drag(pg, 'P', 60, 0); pg.wait_for_timeout(200); pg.screenshot(path=str(SHOTS / 'pc_problem.png'))
+            sg(pg, "open('c12a')"); pg.wait_for_timeout(200); pg.screenshot(path=str(SHOTS / 'pc_problem_part2.png'))
             r = rects(pg, ['#p-fig', '.p-q']); ok(r[0][2] <= r[1][0] and r[0][3] - r[0][1] > 500, 'PC：図が 左・問いと キーが 右に ならぶ', r)
             solve(pg, 'c3c'); pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / 'pc_clear.png'))
         solve(pg, 'c6c'); pg.wait_for_timeout(200)
@@ -452,6 +481,7 @@ with sync_playwright() as p:
                 if r[1][3] - r[1][1] < (110 if h < 600 else 150): ibad.append((c, k, '図が 小さい', r[1][3] - r[1][1]))
                 if k < n - 1: pg.click('#intro-step')
             if (w, h) == (1280, 800) and c == 'c5': pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'pc_intro.png'))
+            if (w, h) == (360, 780) and c == 'c8': pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'intro_part2.png'))
             pg.locator('#intro-skip').scroll_into_view_if_needed(); pg.click('#intro-skip')
         ok(not ibad, tag + ' お手本アニメ（6つ・ぜんぶの コマ）：図・札・字幕・ボタンが 重ならない・はみ出さない', ibad[:5])
         for scr in ('title', 'map', 'book'):
@@ -460,14 +490,16 @@ with sync_playwright() as p:
             cut = pg.evaluate("[...document.querySelectorAll('#scr-%s button, #scr-%s h1, #scr-%s h2, #scr-%s .tcard, #scr-%s .part')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<-0.5||r.right>innerWidth+0.5||(e.tagName==='BUTTON'&&e.scrollWidth>e.clientWidth+1))}).map(e=>e.id||e.textContent)" % ((scr,) * 5))
             ok(sw <= w and not cut, tag + ' %s：横に はみ出さない' % scr, (sw, cut))
             if scr == 'map':
-                pins = rects(pg, ['#pin-c1', '#pin-c2', '#pin-c3', '#pin-c4', '#pin-c5', '#pin-c6', '.stop.goal', '#part-p2', '#part-p3'])
-                ok(all(not overlap(pins[i], pins[j]) for i in range(9) for j in range(i + 1, 9)) and all(pins[i][3] <= pins[i + 1][1] + 0.5 for i in range(8)), tag + ' 道のり：神社 6つ → ゴール → 第2部 → 第3部 が 上から 順に ならぶ（重ならない）', pins)
+                pins = rects(pg, ['#pin-' + c for c in CHS1] + ['#part-p1 .stop.goal'] + ['#pin-' + c for c in CHS2] + ['#part-p2 .stop.goal', '#part-p3'])
+                ok(all(not overlap(pins[i], pins[j]) for i in range(len(pins)) for j in range(i + 1, len(pins))) and all(pins[i][3] <= pins[i + 1][1] + 0.5 for i in range(len(pins) - 1)), tag + ' 道のり：第1部 6つ → ゴール → 第2部 6つ → ゴール → 第3部 が 上から 順に ならぶ（重ならない）', pins)
                 if (w, h) == (1280, 800): pg.screenshot(path=str(SHOTS / 'pc_map.png'))
-        for c in ('c1', 'c5'):
+        for c in ('c1', 'c5', 'c11'):
             sg(pg, "openShrine('%s')" % c); pg.wait_for_timeout(60)
             em = pg.evaluate("[...document.querySelectorAll('.ema')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})")
             ok(pg.evaluate('document.documentElement.scrollWidth') <= w and all(not overlap(em[i], em[j]) for i in range(len(em)) for j in range(i + 1, len(em))) and all(e[0] >= 0 and e[2] <= w for e in em), tag + ' 神社 %s：絵馬 %d まいが 重ならない' % (c, len(em)), em)
         if (w, h) == (360, 780):
+            sg(pg, "open('c8c')"); drag(pg, 'D', -60, 0); pg.wait_for_timeout(200); pg.screenshot(path=str(SHOTS / 'problem_part2.png'))
+            sg(pg, "open('c12b')"); pg.wait_for_timeout(200); pg.screenshot(path=str(SHOTS / 'problem_part2_box.png'))
             sg(pg, "show('title')"); r = rects(pg, ['#btn-start', '#btn-daily', '#btn-howto']); ok(r[2][3] <= h, '360x780 タイトル：はじめる・今日の算額・遊び方が 最初の 画面に 入る', r)
         ok(not errs, tag + ' エラー 0', errs); ctx.close()
 
