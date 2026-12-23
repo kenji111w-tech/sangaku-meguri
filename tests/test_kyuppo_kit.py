@@ -14,15 +14,15 @@ SERVE_UP = 0                      # このリポジトリを そのまま 配る
 SIZES = [(390, 844), (360, 780), (320, 568), (1280, 800)]
 SLOT_SEL = '#other-games-slot'
 SHOT = 'sangaku-meguri'
-SEEN_JS = "localStorage.setItem('sangaku-meguri.settings', JSON.stringify({tutDone:true}))"   # 遊び方を 見たことが ある人
+SEEN_JS = "localStorage.setItem('sangaku-meguri.settings', JSON.stringify({tutDone:true})); localStorage.setItem('sangaku-meguri.save', JSON.stringify({v:2,seen:{c1:true}}))"   # 遊び方と 1つ目の お手本を 見たことが ある人
 PRE = None
-def START(pg):                    # タイトル → 地図 → こねこ稲荷 → 1問目（図の 画面＝ゲーム中）
-    pg.click('#btn-start'); pg.click('#pin-0'); pg.click('#ema-k1')
-PLAYING_JS = "!document.getElementById('scr-play').hidden && __sg.screen() === 'play' && __sg.problem() === 'k1'"
+def START(pg):                    # タイトル → 道のり → こねこ稲荷 → ためし（図の 画面＝ゲーム中）
+    pg.click('#btn-start'); pg.click('#pin-c1'); pg.click('#ema-c1p')
+PLAYING_JS = "!document.getElementById('scr-play').hidden && __sg.screen() === 'play' && __sg.problem() === 'c1p'"
 TUT_OPEN_JS = "!document.getElementById('tut').hidden"
 def RESULT(pg):                   # 1問 といて 正解の 画面（キュッポの 一言）
     START(pg)
-    for ch in '24': pg.click('.key[data-k="%s"]' % ch)
+    for ch in '12': pg.click('.key[data-k="%s"]' % ch)
     pg.click('#btn-ok'); pg.wait_for_selector('#clear:not([hidden])', timeout=4000)
 # --------------------------
 

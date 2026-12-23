@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>キュッポの算額めぐり</title>
-<meta name="description" content="キュッポと 町の 神社を めぐって、絵馬に かかれた 図形の 問題を とく 頭の体操。図の 点を 指で うごかして たしかめ、補助線 1本の ひらめきで 答えを 出そう。全15問・今日の算額つき。">
+<meta name="description" content="キュッポと 町の 神社を めぐって、絵馬に かかれた 図形の 問題を とく 頭の体操。図の 点を 指で うごかして たしかめ、補助線 1本の ひらめきで 答えを 出そう。6つの 神社で 三角形の 崩し方を 1つずつ 教わる 全26問・今日の算額つき。">
 <meta name="theme-color" content="#F3E7CF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -50,54 +50,43 @@
     <img class="hero-kyuppo" src="img/kyuppo.svg" alt="">
     <img class="hero-owl" src="img/fukurou.svg" alt="">
   </div>
-  <h1 class="title-logo">キュッポの<span>算額めぐり</span></h1>
-  <p class="lead">神社の 絵馬に かかれた 図形の なぞ。<br>点を うごかして、線を 1本。ひらめけ！</p>
+  <h1 class="title-logo">キュッポの<span>算額めぐり</span><small>〜 三角形の 崩し方 〜</small></h1>
+  <p class="lead">三角形の“崩し方”を、<br>神社を めぐって 1つずつ 覚えよう。</p>
+  <p class="what"><b>算額（さんがく）</b>＝ むかしの 人が、とけた 図形の なぞを 絵馬に して 神社に かざった もの。</p>
   <div class="ready-actions">
-    <button class="btn primary" id="btn-start"><span class="d-main">はじめる</span><small id="start-sub">★ 0 / 45</small></button>
+    <button class="btn primary" id="btn-start"><span class="d-main">はじめる</span><small id="start-sub">カード 0 / 6・★ 0 / 60</small></button>
     <button class="btn daily" id="btn-daily"><span class="d-main">今日の算額</span><small id="daily-sub">まだ・みんな 同じ 1問</small></button>
   </div>
   <div class="sub-actions">
     <button class="btn small" id="btn-howto">遊び方</button>
-    <button class="btn small" id="btn-book">御朱印帳</button>
+    <button class="btn small" id="btn-book">崩し方カード帳</button>
   </div>
 </section>
 
-<!-- 町の地図 -->
+<!-- 道のり（すごろくの 一本道） -->
 <section class="screen wrap" id="scr-map" hidden>
   <div class="sel-head">
     <button class="iconbtn" id="btn-map-back" aria-label="タイトルへ">もどる</button>
-    <h2>町の 地図</h2>
-    <div class="sel-stars" id="map-stars">★ 0 / 45</div>
+    <h2>めぐる 道のり</h2>
+    <div class="sel-stars" id="map-stars">★ 0 / 60</div>
   </div>
-  <div class="town" id="town">
-    <svg class="town-bg" viewBox="0 0 360 470" preserveAspectRatio="none" aria-hidden="true">
-      <rect width="360" height="470" rx="20" fill="#E4EFD0"/>
-      <path d="M0 60 Q120 20 360 70 V0 H0Z" fill="#D3E6F2"/>
-      <path d="M250 470 C250 400 90 400 96 330 C102 262 270 270 268 196 C266 130 110 140 104 70" fill="none" stroke="#F6E3BC" stroke-width="26" stroke-linecap="round"/>
-      <path d="M250 470 C250 400 90 400 96 330 C102 262 270 270 268 196 C266 130 110 140 104 70" fill="none" stroke="#C9A77C" stroke-width="2.5" stroke-dasharray="3 9" stroke-linecap="round"/>
-      <g fill="#9CC27A"><circle cx="40" cy="250" r="20"/><circle cx="62" cy="262" r="15"/><circle cx="318" cy="330" r="20"/><circle cx="296" cy="344" r="14"/><circle cx="320" cy="120" r="16"/><circle cx="38" cy="420" r="16"/></g>
-      <g fill="#fff" stroke="#2B2118" stroke-width="2"><rect x="24" y="150" width="26" height="20"/><path d="M20 150 L37 136 L54 150Z" fill="#E8A66A"/><rect x="306" y="226" width="26" height="20"/><path d="M302 226 L319 212 L336 226Z" fill="#7FA8D6"/></g>
-    </svg>
-    <button class="pin" id="pin-0" style="left:6%;top:68%"></button>
-    <button class="pin" id="pin-1" style="right:5%;top:36%"></button>
-    <button class="pin" id="pin-2" style="left:6%;top:4%"></button>
-    <img class="town-kyuppo" id="town-kyuppo" src="img/kyuppo.svg" alt="">
-  </div>
-  <p class="sel-note" id="map-note">神社を えらぼう。5問 ぜんぶ とくと 御朱印が もらえる。</p>
-  <button class="btn small" id="btn-map-book">御朱印帳を 見る</button>
+  <p class="sel-note" id="map-note">上から 順に 神社を めぐる。1つの 神社で 崩し方を 1つ 教わるよ。</p>
+  <div class="road" id="road"></div>
+  <button class="btn small" id="btn-map-book">崩し方カード帳を 見る</button>
 </section>
 
-<!-- 神社（絵馬 5まい） -->
+<!-- 神社（お手本・ためし・本番） -->
 <section class="screen wrap" id="scr-shrine" hidden>
   <div class="sel-head">
-    <button class="iconbtn" id="btn-shrine-back" aria-label="地図へ">もどる</button>
+    <button class="iconbtn" id="btn-shrine-back" aria-label="道のりへ">もどる</button>
     <h2 id="shrine-name">こねこ稲荷</h2>
-    <div class="sel-stars" id="shrine-stars">★ 0 / 15</div>
+    <div class="sel-stars" id="shrine-stars">★ 0 / 9</div>
   </div>
   <div class="shrine-top">
     <div class="shrine-art" id="shrine-art" aria-hidden="true"></div>
-    <div class="shrine-talk"><b id="shrine-theme"></b><span id="shrine-lead"></span></div>
+    <div class="shrine-talk"><small>ここで 教わる 崩し方</small><b id="shrine-theme"></b><span id="shrine-lead"></span></div>
   </div>
+  <p class="sel-note left">① お手本を 見る → ② ためしに やってみる → ③ 本番（初級から 順に）</p>
   <div class="ema-grid" id="ema-grid"></div>
   <div class="seal-line" id="shrine-seal"></div>
 </section>
@@ -115,6 +104,7 @@
   </div>
   <div class="p-fig" id="p-fig">
     <canvas id="fig" aria-label="さわれる 図。黄色い 点は 指で うごかせます"></canvas>
+    <div class="watch" id="watch" hidden aria-live="off"></div>
     <div class="fig-msg" id="fig-msg" aria-live="polite"></div>
     <div class="fig-tip" id="fig-tip" hidden>点を 2つ タップして 線を ひこう</div>
     <button class="fig-reset" id="btn-zoom" hidden>もとの 大きさ</button>
@@ -142,15 +132,15 @@
   </div>
 </section>
 
-<!-- 御朱印帳 -->
+<!-- 崩し方カード帳 -->
 <section class="screen wrap" id="scr-book" hidden>
   <div class="sel-head">
     <button class="iconbtn" id="btn-book-back" aria-label="もどる">もどる</button>
-    <h2>御朱印帳</h2>
-    <div class="sel-stars" id="book-stars">★ 0 / 45</div>
+    <h2>崩し方カード帳</h2>
+    <div class="sel-stars" id="book-stars">0 / 6 まい</div>
   </div>
+  <p class="sel-note">神社の 本番を ぜんぶ とくと、その 崩し方の カードが もらえる。こまったら ここで 見返そう。</p>
   <div class="book" id="book"></div>
-  <p class="sel-note">神社の 5問を ぜんぶ とくと、その 神社の 御朱印が ここに ならぶ。</p>
 </section>
 
 <!-- 正解 -->
@@ -164,12 +154,28 @@
         <div class="clear-ans" id="clear-ans"></div>
       </div>
     </div>
-    <div class="seal-get" id="seal-get" hidden></div>
+    <div class="card-get" id="card-get" hidden></div>
     <h3 class="steps-title">解き方（3コマ）</h3>
     <ol class="steps" id="steps"></ol>
     <div class="clear-actions">
       <button class="btn small" id="clear-back">神社へ</button>
       <button class="btn primary" id="clear-next">つぎの 問題へ</button>
+    </div>
+  </div>
+</div>
+
+<!-- お手本アニメ（章の はじめ） -->
+<div class="modal" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="sheet intro-sheet">
+    <div class="intro-head"><small id="intro-shrine"></small><h2 id="intro-title"></h2></div>
+    <div class="intro-stage"><canvas id="intro-cv"></canvas><div class="intro-bar"><i id="intro-bar"></i></div></div>
+    <div class="watch static" id="intro-watch"></div>
+    <p class="intro-cap" id="intro-cap" aria-live="polite"></p>
+    <div class="intro-actions">
+      <button class="btn small" id="intro-skip">スキップ</button>
+      <button class="btn small" id="intro-again">もう一度 見る</button>
+      <button class="btn small" id="intro-step" hidden>つぎの コマ</button>
+      <button class="btn primary" id="intro-go">ためしに やってみよう</button>
     </div>
   </div>
 </div>

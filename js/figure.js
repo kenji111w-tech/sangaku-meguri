@@ -8,13 +8,13 @@
   /* 画面への 写し方。o = { zoom, panX, panY, pad } */
   function xf(view, w, h, o) {
     o = o || {};
-    var pad = o.pad == null ? 22 : o.pad, vw = view[2] - view[0], vh = view[3] - view[1];
-    var k0 = Math.min((w - pad * 2) / vw, (h - pad * 2) / vh), k = k0 * (o.zoom || 1);
+    var pad = o.pad == null ? 22 : o.pad, top = o.top || 0, vw = view[2] - view[0], vh = view[3] - view[1];   // top ＝ 上に あけておく 高さ（かわる／かわらない の 札）
+    var k0 = Math.min((w - pad * 2) / vw, (h - top - pad * 2) / vh), k = k0 * (o.zoom || 1);
     var cx = (view[0] + view[2]) / 2, cy = (view[1] + view[3]) / 2, px = o.panX || 0, py = o.panY || 0;
     return {
       k: k, k0: k0,
-      toS: function (p) { return { x: (p.x - cx) * k + w / 2 + px, y: -(p.y - cy) * k + h / 2 + py }; },
-      toW: function (x, y) { return { x: (x - w / 2 - px) / k + cx, y: -(y - h / 2 - py) / k + cy }; }
+      toS: function (p) { return { x: (p.x - cx) * k + w / 2 + px, y: -(p.y - cy) * k + (h + top) / 2 + py }; },
+      toW: function (x, y) { return { x: (x - w / 2 - px) / k + cx, y: -(y - (h + top) / 2 - py) / k + cy }; }
     };
   }
 
@@ -62,7 +62,7 @@
     (g.polys || []).forEach(function (pl) {
       c.beginPath();
       pl.pts.forEach(function (n, j) { var q = T.toS(P[n]); if (j) c.lineTo(q.x, q.y); else c.moveTo(q.x, q.y); });
-      c.closePath(); c.fillStyle = C.fill; c.fill();
+      c.closePath(); c.fillStyle = pl.fill || (pl.k === 'ask' ? 'rgba(214,69,43,.22)' : C.fill); c.fill();
     });
 
     (g.circs || []).forEach(function (ci) {
@@ -92,7 +92,7 @@
     });
     (g.pars || []).forEach(function (pr) {
       a = T.toS(P[pr.a]); b = T.toS(P[pr.b]);
-      var m = { x: a.x + (b.x - a.x) * 0.36, y: a.y + (b.y - a.y) * 0.36 }, u = G.unit(G.sub(b, a)), n = { x: -u.y, y: u.x }, q = 6 * f;
+      var pt_ = pr.t == null ? 0.36 : pr.t, m = { x: a.x + (b.x - a.x) * pt_, y: a.y + (b.y - a.y) * pt_ }, u = G.unit(G.sub(b, a)), n = { x: -u.y, y: u.x }, q = 6 * f;
       c.strokeStyle = C.ink; c.lineWidth = 1.8 * f;
       c.beginPath(); c.moveTo(m.x - u.x * q + n.x * q, m.y - u.y * q + n.y * q); c.lineTo(m.x, m.y); c.lineTo(m.x - u.x * q - n.x * q, m.y - u.y * q - n.y * q); c.stroke();
     });
@@ -118,8 +118,8 @@
     });
     (o.marks || []).forEach(function (m) { angleMark(c, T, g, m, f, false); });
 
-    /* 長さの 数字 */
-    (g.dims || []).forEach(function (dm) {
+    /* 長さの 数字（bare ＝ カードの 小さな 絵では 数字と 名前を かかない） */
+    (o.bare ? [] : g.dims || []).forEach(function (dm) {
       a = T.toS(P[dm.a]); b = T.toS(P[dm.b]);
       var t = dm.t == null ? 0.5 : dm.t, m = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, u = G.unit(G.sub(b, a));
       if (!isFinite(u.x)) return;
@@ -150,7 +150,7 @@
       }
     }
     for (name in P) {
-      s = P[name]; if (s.hide) continue;
+      s = P[name]; if (s.hide || o.bare || s.lb === '') continue;
       q = T.toS(s);
       var dx, dy;
       if (s.ld != null) { var dd = G.dir(s.ld); dx = dd.x; dy = -dd.y; }
