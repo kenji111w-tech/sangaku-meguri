@@ -15,7 +15,7 @@
   var PARTS = [
     { id: 'p1', name: '第1部', title: '三角形の 崩し方', sub: '中学の 図形・三角形' },
     { id: 'p2', name: '第2部', title: '円と 四角形の 崩し方', sub: '中学の 図形の つづき（円・四角形・立体の 切り口）' },
-    { id: 'p3', name: '第3部', title: '角度と 長さの 崩し方', sub: '高校の 図形（三角比・正弦定理・余弦定理）', soon: 1 }
+    { id: 'p3', name: '第3部', title: '角度と 長さの 崩し方', sub: '高校の 図形（三角比・正弦定理・余弦定理）。答えに √ が 出てくる' }
   ];
 
   /* ================= 神社（章）＝ 崩し方。ならべた 順に ひらく ================= */
@@ -56,7 +56,26 @@
       lead: '円と 三角形、円と 円。中心を むすぶと 見えてくる。' },
     { id: 'c12', part: 'p2', name: 'つる神宮', tech: '切り口技', color: '#C2475B',
       rule: '立体は、切り口や ひらいた 面を 平らな 図に かき直すと、三角形の 技が 使える',
-      lead: '箱や すいも、平らに すれば 三角形。' }
+      lead: '箱や すいも、平らに すれば 三角形。' },
+    /* ---- 第3部 ---- */
+    { id: 'c13', part: 'p3', name: 'とんび神社', tech: 'さんかく定規技', color: '#C77B1E',
+      rule: '45° の 直角三角形は 辺の 比が 1：1：√2。30°・60° の 直角三角形は 1：2：√3',
+      lead: '2まいの さんかく定規の 形を おぼえれば、√ も こわくない。' },
+    { id: 'c14', part: 'p3', name: 'いるか八幡', tech: '比の名前技', color: '#1E8FA8',
+      rule: '直角三角形の 辺の 比の 名前：sin ＝ むかい ÷ ななめ、cos ＝ となり ÷ ななめ、tan ＝ むかい ÷ となり',
+      lead: 'sin・cos・tan は、辺の 比に つけた 名前。' },
+    { id: 'c15', part: 'p3', name: 'おおかみ稲荷', tech: '面積の サイン技', color: '#5E6B7A',
+      rule: '三角形の 面積 ＝ 1/2 × 2つの 辺 × sin（はさむ 角）',
+      lead: '高さが なくても、2辺と はさむ 角で 面積が 出せる。' },
+    { id: 'c16', part: 'p3', name: 'たか明神', tech: '正弦定理技', color: '#8A4B2A',
+      rule: '辺 ÷ sin（むかいの 角）は どの 辺でも 同じで、外の 円の 直径に なる',
+      lead: '三角形と、それを つつむ 円の 関係。' },
+    { id: 'c17', part: 'p3', name: 'りゅう天神', tech: '余弦定理技', color: '#2E7D5B',
+      rule: 'a×a ＝ b×b ＋ c×c − 2×b×c×cos（はさむ 角）。直角で なくても 使える ましかく技',
+      lead: 'ましかく技の ひろがり。どんな 三角形でも。' },
+    { id: 'c18', part: 'p3', name: 'ほうおう神宮', tech: 'くみあわせ技', color: '#C0392B',
+      rule: 'わからない 長さは、三角形を 見つけて、これまでの 技を つないで 出す',
+      lead: 'さいごの 神社。ぜんぶの 技を つなごう。' }
   ];
   var LEVELS = { p: 'ためし', a: '初級', b: '中級', c: '上級', d: 'ちょうせん' };
   var L = [];
@@ -1452,11 +1471,551 @@
     ]
   });
 
+  /* ====================================================================================
+     第3部　角度と 長さの 崩し方（13〜18）。答えに √ が 入る（ans ＝ [p, q, r] ＝ (p/q)×√r）
+     ==================================================================================== */
+  function tri3(g, lds) { g.polys = [{ pts: ['A', 'B', 'C'] }]; g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'A' }]; if (lds) { g.P.A.ld = lds[0]; g.P.B.ld = lds[1]; g.P.C.ld = lds[2]; } return g; }
+  /* 2つの 辺 AB・AC と はさむ 角A から 三角形を 作る */
+  function sas(c, b, ang) { var g = { P: {} }; ptsF(g, { A: pt(0, 0), B: pt(c, 0), C: G.polar(pt(0, 0), b, ang) }); return tri3(g, [225, 315, 90]); }
+  function askSeg(g, a, b) { g.segs.forEach(function (s) { if ((s.a === a && s.b === b) || (s.a === b && s.b === a)) s.k = 'ask'; }); }
+
+  /* ================= 13. とんび神社：さんかく定規技 ================= */
+  add({
+    id: 'c13p', ch: 'c13', lv: 'p', title: '30° の 直角三角形', ans: [2, 1], unit: '', tech: ['c13'],
+    q: '角A ＝ 30°、角B ＝ 90° の 直角三角形ABC。大きさを かえて くらべよう。ななめの 辺AC ÷ みじかい 辺BC は いくつ？',
+    move: 'C を うごかすと、形は そのままで 大きさが かわる。',
+    view: [-1.6, -1.6, 10.6, 6.6], init: { x: 6 },
+    build: function (s) {
+      var g = { P: {} }, A = pt(0, 0), B = pt(s.x, 0), C = G.meet(A, G.dir(30), B, pt(0, 1));
+      g.P.A = at(A, { f: 1 }); g.P.B = at(B); g.P.C = at(C, { d: 1 });
+      tri3(g, [200, 315, 60]);
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '30°', rpx: 30 }];
+      g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      return g;
+    },
+    handles: { C: function (s, p) { s.x = G.clamp(p.x, 3, 9); } },
+    watch: [w.len('B', 'C'), w.len('A', 'C'), { t: 'AC ÷ BC', same: 1, f: function (g) { return dist(g.P.A, g.P.C) / dist(g.P.B, g.P.C); } }],
+    givens: [gv.ang('B', 'A', 'C', 30), gv.perp('A', 'B', 'B', 'C')],
+    answer: function (g) { return dist(g.P.A, g.P.C) / dist(g.P.B, g.P.C); },
+    hintLines: [['A', 'C'], ['B', 'C']],
+    hints: ['C を うごかして、上の「かわらない」数字を 見よう。大きさを かえても 比は 同じ。', '', 'AC ÷ BC ＝ ？（30° の 直角三角形では、ななめは みじかい 辺の ちょうど 何倍？）'],
+    steps: [
+      { lines: [['A', 'C'], ['B', 'C']], text: '30°・60°・90° の 三角形は、正三角形を まっぷたつに した 形。' },
+      { lines: [['B', 'C']], text: 'だから みじかい 辺BC は、ななめの 辺AC の ちょうど 半分。' },
+      { lines: [['A', 'C']], text: 'AC ÷ BC ＝ 2（大きさを かえても 同じ）' }
+    ]
+  });
+  add({
+    id: 'c13a', ch: 'c13', lv: 'a', title: 'ましかくの ななめ', ans: [4, 1, 2], unit: '', tech: ['c13', 'c5'],
+    q: '1辺 4 の ましかく（正方形）ABCD。対角線AC の 長さは いくつ？（√ の キーを 使おう）',
+    view: [-1.4, -1.4, 5.4, 5.4], init: {},
+    build: function () {
+      var g = { P: {} }; ptsF(g, { A: pt(0, 0), B: pt(4, 0), C: pt(4, 4), D: pt(0, 4) });
+      g.P.A.ld = 225; g.P.B.ld = 315; g.P.C.ld = 45; g.P.D.ld = 135;
+      g.polys = [{ pts: ['A', 'B', 'C'] }];
+      g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'D' }, { a: 'D', b: 'A' }, { a: 'A', b: 'C', k: 'ask' }];
+      g.dims = [{ a: 'A', b: 'B', text: '4', side: -1 }, { a: 'B', b: 'C', text: '4', side: -1 }, { a: 'A', b: 'C', text: '？', k: 'ask', side: 1 }];
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '45°', rpx: 28 }];
+      g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 4), gv.len('B', 'C', 4), gv.perp('A', 'B', 'B', 'C'), gv.len('C', 'D', 4), gv.len('D', 'A', 4)],
+    answer: function (g) { return dist(g.P.A, g.P.C); },
+    hintLines: [['A', 'B'], ['B', 'C']],
+    hints: ['三角形ABC は、45° の 直角二等辺三角形。辺の 比は 1：1：√2。', '', 'ななめ ＝ 4 × √2（ましかく技なら 4×4 ＋ 4×4 ＝ 32）'],
+    steps: [
+      { lines: [['A', 'B'], ['B', 'C'], ['A', 'C']], text: 'ましかくを ななめに 切ると、45°・45°・90° の 三角形。' },
+      { lines: [['A', 'C']], text: 'さんかく定規技：辺の 比は 1：1：√2。ななめは 1辺の √2 倍。' },
+      { lines: [['A', 'C']], text: 'AC ＝ 4 × √2 ＝ 4√2（ましかく技でも √32 ＝ 4√2）' }
+    ]
+  });
+  add({
+    id: 'c13b', ch: 'c13', lv: 'b', title: '正三角形の 高さ', ans: [3, 1, 3], unit: '', tech: ['c13', 'c3'],
+    q: '1辺 6 の 正三角形ABC。A から BC に おろした 高さAM の 長さは いくつ？（M は BC の まん中）',
+    view: [-1.6, -1.6, 7.6, 6.8], init: {},
+    build: function () {
+      var g = { P: {} }, B = pt(0, 0), C = pt(6, 0), A = G.circCirc(B, 6, C, 6)[0];
+      ptsF(g, { A: A, B: B, C: C, M: G.mid(B, C) }); tri3(g, [90, 225, 315]); g.P.M.ld = 270;
+      g.segs.push({ a: 'A', b: 'M', k: 'ask' });
+      g.dims = [{ a: 'A', b: 'B', text: '6', side: 1 }, { a: 'A', b: 'C', text: '6', side: -1 }, { a: 'B', b: 'C', text: '6', side: -1, t: 0.25 }, { a: 'A', b: 'M', text: '？', k: 'ask', side: -1, t: 0.6 }];
+      g.angs = [{ at: 'B', a: 'C', b: 'A', text: '60°', rpx: 26 }];
+      g.rights = [{ at: 'M', a: 'A', b: 'C' }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 6), gv.len('A', 'C', 6), gv.len('B', 'C', 6), gv.perp('A', 'M', 'B', 'C'), gv.on('M', 'B', 'C')],
+    answer: function (g) { return dist(g.P.A, g.P.M); },
+    hintLines: [['A', 'M'], ['B', 'M']],
+    hints: ['三角形ABM は 30°・60°・90°。みじかい 辺 BM ＝ 3、ななめ AB ＝ 6。', '', '比は 1：2：√3 → 高さ ＝ 3 × √3'],
+    steps: [
+      { lines: [['A', 'M']], text: 'わけわけ技：高さAM で まっぷたつ。BM ＝ 3。' },
+      { lines: [['A', 'B'], ['B', 'M'], ['A', 'M']], text: '三角形ABM は 30°・60°・90°。さんかく定規技：1：2：√3。' },
+      { lines: [['A', 'M']], text: 'みじかい 辺 3 の √3 倍 → AM ＝ 3√3' }
+    ]
+  });
+  add({
+    id: 'c13c', ch: 'c13', lv: 'c', title: 'ななめを さかのぼる', ans: [4, 1, 3], unit: '', tech: ['c13'],
+    q: '角A ＝ 60°、角B ＝ 90° の 直角三角形ABC。60° の むかいの 辺BC ＝ 6 のとき、ななめの 辺AC の 長さは いくつ？',
+    view: [-1.6, -1.6, 7.8, 5.2], init: {},
+    build: function () {
+      var g = { P: {} }, B = pt(0, 0), C = pt(6, 0), A = G.meet(B, pt(0, 1), C, G.dir(150));
+      ptsF(g, { A: A, B: B, C: C }); tri3(g, [135, 225, 315]); askSeg(g, 'A', 'C');
+      g.dims = [{ a: 'B', b: 'C', text: '6', side: -1 }, { a: 'A', b: 'C', text: '？', k: 'ask', side: 1 }];
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '60°', rpx: 22 }, { at: 'C', a: 'A', b: 'B', text: '30°', rpx: 34 }];
+      g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      return g;
+    },
+    givens: [gv.len('B', 'C', 6), gv.ang('B', 'A', 'C', 60), gv.perp('A', 'B', 'B', 'C')],
+    answer: function (g) { return dist(g.P.A, g.P.C); },
+    hintLines: [['A', 'B'], ['A', 'C']],
+    hints: ['30°・60°・90° の 比は「みじかい：ななめ：60° の むかい ＝ 1：2：√3」。BC が √3 に あたる。', '', 'みじかい 辺AB ＝ 6 ÷ √3。ななめ ＝ その 2倍 ＝ 12/√3 ＝ ？'],
+    steps: [
+      { lines: [['B', 'C']], text: 'さんかく定規技：BC（60° の むかい）が 比の √3 に あたる。' },
+      { lines: [['A', 'B']], text: 'みじかい 辺AB ＝ 6 ÷ √3 ＝ 2√3（6 ＝ 2√3 × √3）' },
+      { lines: [['A', 'C']], text: 'ななめ AC ＝ みじかい 辺の 2倍 ＝ 4√3（12/√3 と 同じ）' }
+    ]
+  });
+
+  /* ================= 14. いるか八幡：比の名前技（sin・cos・tan） ================= */
+  add({
+    id: 'c14p', ch: 'c14', lv: 'p', title: 'サインは 辺の 比', ans: [3, 5], unit: '', tech: ['c14'],
+    q: '角B が 直角の 三角形ABC（辺の 比は AB：BC：CA ＝ 4：3：5）。sin A（＝ むかいの 辺BC ÷ ななめの 辺AC）は いくつ？ 分数で 答えよう。',
+    move: 'C を うごかすと、形は そのままで 大きさが かわる。',
+    view: [-1.6, -1.6, 10.6, 8], init: { x: 6 },
+    build: function (s) {
+      var g = { P: {} }, A = pt(0, 0), B = pt(s.x, 0), C = G.meet(A, pt(4, 3), B, pt(0, 1));
+      g.P.A = at(A, { f: 1 }); g.P.B = at(B); g.P.C = at(C, { d: 1 });
+      tri3(g, [200, 315, 60]);
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: 'A', rpx: 28 }];
+      g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      return g;
+    },
+    handles: { C: function (s, p) { s.x = G.clamp(p.x, 3, 9); } },
+    watch: [w.len('B', 'C'), w.len('A', 'C'), { t: 'BC ÷ AC', same: 1, dp: 2, f: function (g) { return dist(g.P.B, g.P.C) / dist(g.P.A, g.P.C); } }],
+    givens: [gv.perp('A', 'B', 'B', 'C'), { t: 'AB：BC = 4：3', v: 0.75, f: function (g) { return dist(g.P.B, g.P.C) / dist(g.P.A, g.P.B); } }, { t: 'BC：CA = 3：5', v: 0.6, f: function (g) { return dist(g.P.B, g.P.C) / dist(g.P.A, g.P.C); } }],
+    answer: function (g) { return dist(g.P.B, g.P.C) / dist(g.P.A, g.P.C); },
+    hintLines: [['B', 'C'], ['A', 'C']],
+    hints: ['大きさを かえても「BC ÷ AC」は かわらない。比が 3：5 だから…', '', 'sin A ＝ BC ÷ AC ＝ 3 ÷ 5 ＝ ？（分数で）'],
+    steps: [
+      { lines: [['B', 'C']], text: '角A の むかいの 辺は BC（比で 3）。' },
+      { lines: [['A', 'C']], text: 'ななめの 辺は AC（比で 5）。大きさを かえても 比は 同じ。' },
+      { lines: [['B', 'C'], ['A', 'C']], text: 'sin A ＝ むかい ÷ ななめ ＝ 3/5' }
+    ]
+  });
+  add({
+    id: 'c14a', ch: 'c14', lv: 'a', title: 'sin30°', ans: [1, 2], unit: '', tech: ['c14', 'c13'],
+    q: '角A ＝ 30°、角B ＝ 90° の 三角形ABC で、BC ＝ 3、AC ＝ 6。sin30°（＝ むかいの 辺BC ÷ ななめの 辺AC）は いくつ？',
+    view: [-1.6, -1.6, 7, 4.6], init: {},
+    build: function () {
+      var g = { P: {} }, A = pt(0, 0), C = G.polar(A, 6, 30), B = G.foot(C, A, pt(1, 0));
+      ptsF(g, { A: A, B: B, C: C }); tri3(g, [200, 315, 60]);
+      g.dims = [{ a: 'B', b: 'C', text: '3', side: -1 }, { a: 'A', b: 'C', text: '6', side: 1 }];
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '30°', rpx: 34 }];
+      g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      return g;
+    },
+    givens: [gv.ang('B', 'A', 'C', 30), gv.perp('A', 'B', 'B', 'C'), gv.len('B', 'C', 3), gv.len('A', 'C', 6)],
+    answer: function (g) { return dist(g.P.B, g.P.C) / dist(g.P.A, g.P.C); },
+    hintLines: [['B', 'C'], ['A', 'C']],
+    hints: ['sin は「むかいの 辺 ÷ ななめの 辺」。30° の むかいは BC、ななめは AC。', '', '3 ÷ 6 ＝ ？'],
+    steps: [
+      { lines: [['B', 'C']], text: '30° の むかいの 辺は BC ＝ 3。' },
+      { lines: [['A', 'C']], text: 'ななめの 辺は AC ＝ 6（さんかく定規技：みじかい 辺の 2倍）。' },
+      { lines: [['B', 'C'], ['A', 'C']], text: 'sin30° ＝ 3 ÷ 6 ＝ 1/2（どんな 大きさでも 同じ）' }
+    ]
+  });
+  add({
+    id: 'c14b', ch: 'c14', lv: 'b', title: 'cos45°', ans: [1, 2, 2], unit: '', tech: ['c14', 'c13'],
+    q: '角B が 直角で AB ＝ BC ＝ 4 の 三角形ABC（だから 角A ＝ 45°）。cos45°（＝ となりの 辺AB ÷ ななめの 辺AC）は いくつ？',
+    view: [-1.4, -1.4, 5.6, 5.2], init: {},
+    build: function () {
+      var g = { P: {} }; ptsF(g, { A: pt(0, 0), B: pt(4, 0), C: pt(4, 4) }); tri3(g, [200, 315, 60]);
+      g.dims = [{ a: 'A', b: 'B', text: '4', side: -1 }, { a: 'B', b: 'C', text: '4', side: -1 }];
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '45°', rpx: 30 }];
+      g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 4), gv.len('B', 'C', 4), gv.perp('A', 'B', 'B', 'C'), gv.ang('B', 'A', 'C', 45)],
+    answer: function (g) { return dist(g.P.A, g.P.B) / dist(g.P.A, g.P.C); },
+    hintLines: [['A', 'B'], ['A', 'C']],
+    hints: ['まず ななめの 辺AC を 出す。45° の 直角二等辺三角形は 1：1：√2 だから AC ＝ 4√2。', '', 'cos45° ＝ 4 ÷ 4√2 ＝ 1/√2（＝ √2/2）'],
+    steps: [
+      { lines: [['A', 'C']], text: 'さんかく定規技：ななめ AC ＝ 4√2。' },
+      { lines: [['A', 'B'], ['A', 'C']], text: 'cos は「となりの 辺 ÷ ななめの 辺」→ 4 ÷ 4√2 ＝ 1/√2' },
+      { lines: [['A', 'B']], text: '分母と 分子に √2 を かけて √2/2（1/√2 と 同じ 数）' }
+    ]
+  });
+  add({
+    id: 'c14c', ch: 'c14', lv: 'c', title: '木の 高さ', ans: [10, 1, 3], unit: '', tech: ['c14', 'c13'],
+    q: '木の ねもと F から 10 はなれた 点P で、木の てっぺん T を 見上げると 60° だった。木の 高さ TF は いくつ？（tan60° ＝ 高さ ÷ はなれた きょり）',
+    view: [-1.8, -1.8, 13, 19], init: {},
+    build: function () {
+      var g = { P: {} }, Pp = pt(0, 0), F = pt(10, 0), T = G.meet(Pp, G.dir(60), F, pt(0, 1));
+      ptsF(g, { P: Pp, F: F, T: T }); g.P.P.ld = 200; g.P.F.ld = 315; g.P.T.ld = 60;
+      g.polys = [{ pts: ['P', 'F', 'T'] }];
+      g.segs = [{ a: 'P', b: 'F' }, { a: 'F', b: 'T', k: 'ask' }, { a: 'T', b: 'P', k: 'thin' }];
+      g.dims = [{ a: 'P', b: 'F', text: '10', side: -1 }, { a: 'F', b: 'T', text: '？', k: 'ask', side: -1 }];
+      g.angs = [{ at: 'P', a: 'F', b: 'T', text: '60°', rpx: 26 }];
+      g.rights = [{ at: 'F', a: 'P', b: 'T' }];
+      return g;
+    },
+    givens: [gv.len('P', 'F', 10), gv.ang('F', 'P', 'T', 60), gv.perp('P', 'F', 'F', 'T')],
+    answer: function (g) { return dist(g.P.T, g.P.F); },
+    hintLines: [['P', 'F'], ['F', 'T']],
+    hints: ['tan は「むかいの 辺 ÷ となりの 辺」。60° の 直角三角形の 比は 1：2：√3 だから tan60° ＝ √3。', '', '高さ ＝ 10 × tan60° ＝ 10 × √3'],
+    steps: [
+      { lines: [['P', 'F'], ['F', 'T'], ['T', 'P']], text: '地面と 木は 直角。三角形PFT は 30°・60°・90°。' },
+      { lines: [['P', 'F'], ['F', 'T']], text: '比の名前技：tan60° ＝ 高さ ÷ きょり ＝ √3 ÷ 1 ＝ √3（さんかく定規技）。' },
+      { lines: [['F', 'T']], text: '高さ ＝ 10 × √3 ＝ 10√3（やく 17.3）' }
+    ]
+  });
+
+  /* ================= 15. おおかみ稲荷：面積の サイン技 ================= */
+  function sasB(a, c, ang) {       /* B を 左下に：BC ＝ a（底辺）、BA ＝ c、はさむ 角B */
+    var g = { P: {} }; ptsF(g, { B: pt(0, 0), C: pt(a, 0), A: G.polar(pt(0, 0), c, ang) }); tri3(g, [90, 225, 315]);
+    g.angs = [{ at: 'B', a: 'C', b: 'A', text: ang + '°', rpx: 30 }];
+    return g;
+  }
+  add({
+    id: 'c15p', ch: 'c15', lv: 'p', title: 'ななめの 辺から 高さ', ans: [3, 1], unit: '', tech: ['c15', 'c14'],
+    q: '三角形ABC で、AB ＝ 6、角B ＝ 30°。A から BC に おろした 高さAH は いくつ？（高さ ＝ AB × sin30°）',
+    view: [-1.6, -1.6, 10.6, 4.8], init: {},
+    build: function () {
+      var g = sasB(9, 6, 30); g.P.H = at(G.foot(g.P.A, g.P.B, g.P.C), { f: 1, ld: 270 });
+      g.segs.push({ a: 'A', b: 'H', k: 'ask' });
+      g.dims = [{ a: 'A', b: 'B', text: '6', side: 1 }, { a: 'A', b: 'H', text: '？', k: 'ask', side: -1 }];
+      g.rights = [{ at: 'H', a: 'A', b: 'C' }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 6), gv.ang('A', 'B', 'C', 30), gv.perp('A', 'H', 'B', 'C'), gv.on('H', 'B', 'C')],
+    answer: function (g) { return dist(g.P.A, g.P.H); },
+    hintLines: [['A', 'B'], ['A', 'H']],
+    hints: ['三角形ABH は 30° の 直角三角形。AH は 30° の むかい、AB は ななめ。sin30° ＝ 1/2。', '', '高さ ＝ 6 × 1/2 ＝ ？'],
+    steps: [
+      { lines: [['A', 'B'], ['B', 'H'], ['A', 'H']], text: '高さAH を ひくと、30° の 直角三角形ABH。' },
+      { lines: [['A', 'H'], ['A', 'B']], text: '比の名前技：sin30° ＝ AH ÷ AB ＝ 1/2。' },
+      { lines: [['A', 'H']], text: '高さ ＝ AB × sin30° ＝ 6 × 1/2 ＝ 3' }
+    ]
+  });
+  add({
+    id: 'c15a', ch: 'c15', lv: 'a', title: '2辺と はさむ 角', ans: [6, 1], unit: '', tech: ['c15', 'c1'],
+    q: '三角形ABC で、BC ＝ 6、AB ＝ 4、はさむ 角B ＝ 30°。面積は いくつ？',
+    view: [-1.6, -1.6, 7.6, 3.6], init: {},
+    build: function () { var g = sasB(6, 4, 30); g.dims = [{ a: 'A', b: 'B', text: '4', side: 1 }, { a: 'B', b: 'C', text: '6', side: -1 }]; return g; },
+    givens: [gv.len('B', 'C', 6), gv.len('A', 'B', 4), gv.ang('A', 'B', 'C', 30)],
+    answer: function (g) { return G.area(g.P.A, g.P.B, g.P.C); },
+    hintLines: [['B', 'C'], ['A', 'B']],
+    hints: ['高さは AB × sin30° ＝ 4 × 1/2 ＝ 2。底辺は 6。', '', '面積 ＝ 1/2 × 6 × 4 × sin30° ＝ 1/2 × 6 × 4 × 1/2'],
+    steps: [
+      { lines: [['A', 'B']], text: '高さ ＝ AB × sin30° ＝ 4 × 1/2 ＝ 2（比の名前技）。' },
+      { lines: [['B', 'C']], text: 'はんぶん技：面積 ＝ 底辺 6 × 高さ 2 ÷ 2。' },
+      { lines: [['A', 'B'], ['B', 'C']], text: 'まとめると 面積 ＝ 1/2 × 6 × 4 × sin30° ＝ 6' }
+    ]
+  });
+  add({
+    id: 'c15b', ch: 'c15', lv: 'b', title: '60° を はさむ', ans: [6, 1, 3], unit: '', tech: ['c15', 'c13'],
+    q: '三角形ABC で、BC ＝ 6、AB ＝ 4、はさむ 角B ＝ 60°。面積は いくつ？',
+    view: [-1.6, -1.6, 7.6, 4.8], init: {},
+    build: function () { var g = sasB(6, 4, 60); g.dims = [{ a: 'A', b: 'B', text: '4', side: 1 }, { a: 'B', b: 'C', text: '6', side: -1 }]; return g; },
+    givens: [gv.len('B', 'C', 6), gv.len('A', 'B', 4), gv.ang('A', 'B', 'C', 60)],
+    answer: function (g) { return G.area(g.P.A, g.P.B, g.P.C); },
+    hintLines: [['B', 'C'], ['A', 'B']],
+    hints: ['sin60° ＝ √3/2（さんかく定規技：60° の むかい ÷ ななめ ＝ √3 ÷ 2）。', '', '面積 ＝ 1/2 × 6 × 4 × √3/2'],
+    steps: [
+      { lines: [['A', 'B']], text: 'sin60° ＝ √3/2 だから、高さ ＝ 4 × √3/2 ＝ 2√3。' },
+      { lines: [['B', 'C']], text: '面積の サイン技：面積 ＝ 1/2 × 6 × 4 × sin60°' },
+      { lines: [['A', 'B'], ['B', 'C']], text: '＝ 12 × √3/2 ＝ 6√3' }
+    ]
+  });
+  add({
+    id: 'c15c', ch: 'c15', lv: 'c', title: '平行四辺形の 面積', ans: [20, 1, 3], unit: '', tech: ['c15', 'c10'],
+    q: '平行四辺形ABCD で、AB ＝ 8、AD ＝ 5、角A ＝ 60°。面積は いくつ？',
+    view: [-1.6, -1.6, 12.2, 5.8], init: {},
+    build: function () {
+      var g = { P: {} }, A = pt(0, 0), B = pt(8, 0), D = G.polar(A, 5, 60), C = G.add(B, D);
+      ptsF(g, { A: A, B: B, C: C, D: D }); g.P.A.ld = 225; g.P.B.ld = 315; g.P.C.ld = 45; g.P.D.ld = 135;
+      g.polys = [{ pts: ['A', 'B', 'C', 'D'] }];
+      g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'D' }, { a: 'D', b: 'A' }];
+      g.dims = [{ a: 'A', b: 'B', text: '8', side: -1 }, { a: 'A', b: 'D', text: '5', side: 1 }];
+      g.angs = [{ at: 'A', a: 'B', b: 'D', text: '60°', rpx: 26 }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 8), gv.len('A', 'D', 5), gv.ang('B', 'A', 'D', 60), gv.par('A', 'B', 'D', 'C'), gv.par('A', 'D', 'B', 'C')],
+    answer: function (g) { return G.area(g.P.A, g.P.B, g.P.D) + G.area(g.P.B, g.P.C, g.P.D); },
+    hintLines: [['B', 'D']],
+    hints: ['対角線BD で 同じ 三角形 2つに 分ける。三角形ABD は 2辺 8・5 と はさむ 角 60°。', '', '三角形ABD ＝ 1/2 × 8 × 5 × √3/2 ＝ 10√3。その 2倍'],
+    steps: [
+      { lines: [['B', 'D']], text: '対角線技：BD で 同じ 三角形 2つに 分かれる。' },
+      { lines: [['A', 'B'], ['A', 'D'], ['B', 'D']], text: '面積の サイン技：三角形ABD ＝ 1/2 × 8 × 5 × sin60° ＝ 10√3' },
+      { lines: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A']], text: '平行四辺形 ＝ 10√3 × 2 ＝ 20√3' }
+    ]
+  });
+
+  /* ================= 16. たか明神：正弦定理技 ================= */
+  /* 弦BC と、それを 見る 円周角 A（度）から 円を 作る：中心O は BC の まん中の 真上で、角BOC ＝ 2A に なる 高さ（二分法） */
+  function chordCircle(a, angA, th, o) {
+    var g = { P: {} }, B = pt(-a / 2, 0), C = pt(a / 2, 0);
+    var y = G.bisect(function (x) { return 2 * angA - G.angle(B, pt(0, x), C); }, 0.05, 60), O = pt(0, y), R = dist(O, B);
+    g.P.O = at(O, { f: 1, ld: 270 }); g.P.B = at(B, { f: 1, ld: 225 }); g.P.C = at(C, { f: 1, ld: 315 }); g.P.A = at(G.polar(O, R, th), o || { d: 1 });
+    g.circs = [{ c: 'O', r: R }];
+    tri3(g); g.vals = { R: R };
+    g.angs = [{ at: 'A', a: 'B', b: 'C', text: angA + '°', rpx: 26 }];
+    return g;
+  }
+  function arcA(lo, hi, cy) { return function (s, p) { var a = G.angDeg(p, pt(0, cy)); if (a < -90) a += 360; s.th = G.clamp(a, lo, hi); }; }
+  var circumR = function (g) { return dist(G.circumcenter(g.P.A, g.P.B, g.P.C), g.P.A); };
+  add({
+    id: 'c16p', ch: 'c16', lv: 'p', title: '円に 入った 三角形', ans: [4, 1], unit: '', tech: ['c16', 'c8'],
+    q: '半径 4 の 円に ぴったり 入った 三角形ABC。角A ＝ 30° のとき、むかいの 辺BC の 長さは いくつ？ A を うごかして たしかめよう。',
+    move: 'A は 円の上（BC の 上がわ）を うごかせる。',
+    view: [-5.6, -5.6, 5.6, 5.6], init: { th: 70 },
+    build: function (s) {
+      var g = { P: {} }, O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 270 }); g.P.B = at(G.polar(O, 4, -120), { f: 1 }); g.P.C = at(G.polar(O, 4, -60), { f: 1 }); g.P.A = at(G.polar(O, 4, s.th), { d: 1 });
+      g.circs = [{ c: 'O', r: 4 }]; tri3(g);
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '30°', rpx: 30 }];
+      g.texts = [{ x: 0, y: -4.7, text: '半径 4' }];
+      return g;
+    },
+    handles: { A: arcA(-20, 200, 0) },
+    watch: [w.len('A', 'B'), w.ang('B', 'A', 'C', { t: '角A', same: 1 }), w.len('B', 'C', { same: 1 })],
+    givens: [onCircle(['A', 'B', 'C'], 4), gv.ang('B', 'A', 'C', 30)],
+    answer: function (g) { return dist(g.P.B, g.P.C); },
+    hintLines: [['O', 'B'], ['O', 'C']],
+    hints: ['A を うごかしても 角A も BC も かわらない。O と B・C を むすぶと、中心角は 30° の 2倍で 60° → 正三角形。', '', 'BC ＝ 直径 × sin30° ＝ 8 × 1/2 ＝ ？'],
+    steps: [
+      { lines: [['O', 'B'], ['O', 'C']], text: '円周角技：中心角BOC ＝ 30° × 2 ＝ 60°。OB ＝ OC ＝ 4 だから 三角形OBC は 正三角形。' },
+      { lines: [['B', 'C']], text: 'だから BC ＝ 4。A が どこでも 同じ。' },
+      { lines: [['B', 'C']], text: '正弦定理技で 言うと：BC ＝ 直径 8 × sin30° ＝ 4' }
+    ]
+  });
+  add({
+    id: 'c16a', ch: 'c16', lv: 'a', title: '外の 円の 半径', ans: [6, 1], unit: '', tech: ['c16'],
+    q: '三角形ABC で、BC ＝ 6、角A ＝ 30°。この 三角形が ぴったり 入る 円（外の 円）の 半径は いくつ？',
+    move: 'A は 円の上を うごかせる（角A は 30° の まま）。',
+    view: [-7.6, -2.4, 7.6, 12.8], init: { th: 70 },
+    build: function (s) { var g = chordCircle(6, 30, s.th); g.dims = [{ a: 'B', b: 'C', text: '6', side: -1 }]; return g; },
+    handles: { A: arcA(-20, 200, 3 * Math.sqrt(3)) },
+    watch: [w.len('A', 'B'), w.ang('B', 'A', 'C', { t: '角A', same: 1 }), { t: '外の 円の 半径', same: 1, ask: 1, f: circumR }],
+    givens: [gv.len('B', 'C', 6), gv.ang('B', 'A', 'C', 30), { t: 'A・B・C は 同じ 円の上', v: 0, f: function (g) { return Math.abs(dist(g.P.O, g.P.A) - g.vals.R) + Math.abs(dist(g.P.O, g.P.B) - g.vals.R) + Math.abs(dist(g.P.O, g.P.C) - g.vals.R); } }],
+    answer: circumR,
+    hintLines: [['O', 'B'], ['O', 'C']],
+    hints: ['辺 ÷ sin（むかいの 角）＝ 外の 円の 直径。BC ÷ sin30°。', '', '6 ÷ 1/2 ＝ 12 が 直径。半径は その 半分'],
+    steps: [
+      { lines: [['B', 'C']], text: '正弦定理技：BC ÷ sin A ＝ 外の 円の 直径。' },
+      { lines: [['O', 'B'], ['O', 'C']], text: '6 ÷ sin30° ＝ 6 ÷ 1/2 ＝ 12（直径）' },
+      { lines: [['O', 'B']], text: '半径 ＝ 12 ÷ 2 ＝ 6' }
+    ]
+  });
+  add({
+    id: 'c16b', ch: 'c16', lv: 'b', title: '角 2つと 辺 1つ', ans: [3, 1, 2], unit: '', tech: ['c16', 'c13'],
+    q: '三角形ABC で、角A ＝ 45°、角B ＝ 30°、BC ＝ 6。辺AC の 長さは いくつ？',
+    view: [-1.6, -1.6, 9.2, 5.8], init: {},
+    build: function () {
+      var g = { P: {} }, B = pt(0, 0), C = pt(6, 0), A = G.meet(B, G.dir(30), C, G.dir(75));
+      ptsF(g, { A: A, B: B, C: C }); tri3(g, [60, 225, 300]); askSeg(g, 'A', 'C');
+      g.dims = [{ a: 'B', b: 'C', text: '6', side: -1 }, { a: 'A', b: 'C', text: '？', k: 'ask', side: -1 }];
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '45°', rpx: 30 }, { at: 'B', a: 'C', b: 'A', text: '30°', rpx: 40 }];
+      return g;
+    },
+    givens: [gv.len('B', 'C', 6), gv.ang('B', 'A', 'C', 45), gv.ang('A', 'B', 'C', 30)],
+    answer: function (g) { return dist(g.P.A, g.P.C); },
+    hintLines: [['B', 'C'], ['A', 'C']],
+    hints: ['辺 ÷ sin（むかいの 角）は どの 辺でも 同じ。BC ÷ sin45° ＝ AC ÷ sin30°。', '', 'AC ＝ 6 × sin30° ÷ sin45° ＝ 6 × 1/2 ÷ (√2/2) ＝ 6/√2'],
+    steps: [
+      { lines: [['B', 'C']], text: '正弦定理技：BC ÷ sin A ＝ 6 ÷ (√2/2)' },
+      { lines: [['A', 'C']], text: 'AC ÷ sin B ＝ AC ÷ 1/2。この 2つが 等しい。' },
+      { lines: [['A', 'C']], text: 'AC ＝ 6 × 1/2 ÷ (√2/2) ＝ 6/√2 ＝ 3√2' }
+    ]
+  });
+  add({
+    id: 'c16c', ch: 'c16', lv: 'c', title: '60° と 外の 円', ans: [2, 1, 3], unit: '', tech: ['c16', 'c13'],
+    q: '三角形ABC で、BC ＝ 6、角A ＝ 60°。外の 円の 半径は いくつ？',
+    move: 'A は 円の上を うごかせる（角A は 60° の まま）。',
+    view: [-4.6, -2.8, 4.6, 6.2], init: { th: 110 },
+    build: function (s) { var g = chordCircle(6, 60, s.th); g.dims = [{ a: 'B', b: 'C', text: '6', side: -1 }]; return g; },
+    handles: { A: arcA(5, 175, Math.sqrt(3)) },
+    watch: [w.len('A', 'B'), w.ang('B', 'A', 'C', { t: '角A', same: 1 }), { t: '外の 円の 半径', same: 1, ask: 1, f: circumR }],
+    givens: [gv.len('B', 'C', 6), gv.ang('B', 'A', 'C', 60), { t: 'A・B・C は 同じ 円の上', v: 0, f: function (g) { return Math.abs(dist(g.P.O, g.P.A) - g.vals.R) + Math.abs(dist(g.P.O, g.P.B) - g.vals.R) + Math.abs(dist(g.P.O, g.P.C) - g.vals.R); } }],
+    answer: circumR,
+    hintLines: [['O', 'B'], ['O', 'C']],
+    hints: ['BC ÷ sin60° ＝ 直径。sin60° ＝ √3/2。', '', '直径 ＝ 6 ÷ (√3/2) ＝ 12/√3。半径 ＝ 6/√3'],
+    steps: [
+      { lines: [['B', 'C']], text: '正弦定理技：直径 ＝ BC ÷ sin60° ＝ 6 ÷ (√3/2) ＝ 12/√3' },
+      { lines: [['O', 'B']], text: '半径 ＝ その 半分 ＝ 6/√3' },
+      { lines: [['O', 'B'], ['O', 'C']], text: '6/√3 ＝ 2√3（6 ＝ 2√3 × √3 だから）' }
+    ]
+  });
+
+  /* ================= 17. りゅう天神：余弦定理技 ================= */
+  function cosProb(o) {
+    add({
+      id: o.id, ch: 'c17', lv: o.lv, title: o.title, ans: o.ans, unit: '', tech: o.tech || ['c17'],
+      q: '三角形ABC で、AB ＝ ' + o.cT + '、AC ＝ ' + o.bT + '、はさむ 角A ＝ ' + o.ang + '°。のこりの 辺BC の 長さは いくつ？',
+      view: o.view, init: {},
+      build: function () {
+        var g = sas(o.c, o.b, o.ang); askSeg(g, 'B', 'C');
+        g.dims = [{ a: 'A', b: 'B', text: o.cT, side: -1 }, { a: 'A', b: 'C', text: o.bT, side: 1 }, { a: 'B', b: 'C', text: '？', k: 'ask', side: 1 }];
+        g.angs = [{ at: 'A', a: 'B', b: 'C', text: o.ang + '°', rpx: 24 }];
+        g.P.H = at(G.foot(g.P.C, g.P.A, g.P.B), { f: 1, ld: 270 });
+        if (o.ang > 90) g.segs.push({ a: 'H', b: 'A', k: 'dash' });
+        return g;
+      },
+      givens: [gv.len('A', 'B', o.c), gv.len('A', 'C', o.b), gv.ang('B', 'A', 'C', o.ang), gv.perp('C', 'H', 'A', 'B'), gv.on('H', 'A', 'B')],
+      answer: function (g) { return dist(g.P.B, g.P.C); },
+      hintLines: [['C', 'H']],
+      hints: ['C から AB（を のばした 線）へ まっすぐ 線CH を おろすと、直角三角形が 2つ。まとめた ものが 余弦定理。', '', o.h3],
+      steps: [
+        { lines: [['C', 'H']], rights: [{ at: 'H', a: 'C', b: 'B' }], text: 'わけわけ技：C から 線CH を おろして 直角三角形を 作る。' },
+        { lines: [['C', 'H'], ['H', 'B'], ['B', 'C']], text: '余弦定理技：BC×BC ＝ AB×AB ＋ AC×AC − 2×AB×AC×cos A' },
+        { lines: [['B', 'C']], text: o.s3 }
+      ]
+    });
+  }
+  cosProb({ id: 'c17p', lv: 'p', title: '直角で ない 三角形', c: 8, b: 3, cT: '8', bT: '3', ang: 60, ans: [7, 1], view: [-1.6, -1.6, 9.6, 4.4],
+    h3: 'BC×BC ＝ 8×8 ＋ 3×3 − 2×8×3×1/2 ＝ 64 ＋ 9 − 24 ＝ 49', s3: '＝ 64 ＋ 9 − 2×8×3×1/2 ＝ 49 → BC ＝ 7' });
+  cosProb({ id: 'c17a', lv: 'a', title: 'ルートが のこる', c: 3, b: 2, cT: '3', bT: '2', ang: 60, ans: [1, 1, 7], view: [-1.2, -1.2, 4.2, 2.9],
+    h3: 'BC×BC ＝ 3×3 ＋ 2×2 − 2×3×2×1/2 ＝ 9 ＋ 4 − 6 ＝ 7', s3: '＝ 9 ＋ 4 − 6 ＝ 7 → BC ＝ √7' });
+  cosProb({ id: 'c17b', lv: 'b', title: '120° の とき', c: 5, b: 3, cT: '5', bT: '3', ang: 120, ans: [7, 1], view: [-3, -1.4, 6.4, 4.2],
+    h3: 'cos120° ＝ −1/2。BC×BC ＝ 5×5 ＋ 3×3 − 2×5×3×(−1/2) ＝ 25 ＋ 9 ＋ 15 ＝ 49', s3: 'cos120° ＝ −1/2 だから「ひく」が「足す」に：25 ＋ 9 ＋ 15 ＝ 49 → BC ＝ 7' });
+  add({
+    id: 'c17c', ch: 'c17', lv: 'c', title: '3つの 辺から 角', ans: [60, 1], unit: '°', tech: ['c17'],
+    q: '三角形ABC で、AB ＝ 8、AC ＝ 5、BC ＝ 7。角A は 何度？',
+    view: [-1.6, -1.6, 9.6, 5.8], init: {},
+    build: function () {
+      var g = { P: {} }, A = pt(0, 0), B = pt(8, 0), C = G.circCirc(A, 5, B, 7)[0];
+      ptsF(g, { A: A, B: B, C: C }); tri3(g, [225, 315, 90]);
+      g.dims = [{ a: 'A', b: 'B', text: '8', side: -1 }, { a: 'A', b: 'C', text: '5', side: 1 }, { a: 'B', b: 'C', text: '7', side: 1 }];
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '？', k: 'ask', rpx: 24 }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 8), gv.len('A', 'C', 5), gv.len('B', 'C', 7)],
+    answer: function (g) { return G.angle(g.P.B, g.P.A, g.P.C); },
+    hintLines: [['A', 'B'], ['A', 'C']],
+    hints: ['余弦定理を 逆に 使う：cos A ＝ (AB×AB ＋ AC×AC − BC×BC) ÷ (2×AB×AC)。', '', 'cos A ＝ (64 ＋ 25 − 49) ÷ 80 ＝ 1/2。cos が 1/2 に なる 角は？'],
+    steps: [
+      { lines: [['A', 'B'], ['A', 'C']], text: '余弦定理技：7×7 ＝ 8×8 ＋ 5×5 − 2×8×5×cos A' },
+      { lines: [['B', 'C']], text: '49 ＝ 89 − 80×cos A → cos A ＝ 40/80 ＝ 1/2' },
+      { lines: [['A', 'B'], ['A', 'C']], text: 'さんかく定規技：cos が 1/2 に なるのは 60°。角A ＝ 60°' }
+    ]
+  });
+  cosProb({ id: 'c17d', lv: 'd', title: '45° と √2', c: 3, b: Math.SQRT2, cT: '3', bT: '√2', ang: 45, ans: [1, 1, 5], tech: ['c17', 'c13'], view: [-1, -1, 4, 2],
+    h3: 'cos45° ＝ √2/2。BC×BC ＝ 3×3 ＋ √2×√2 − 2×3×√2×√2/2 ＝ 9 ＋ 2 − 6 ＝ 5', s3: '＝ 9 ＋ 2 − 2×3×√2×(√2/2) ＝ 11 − 6 ＝ 5 → BC ＝ √5' });
+
+  /* ================= 18. ほうおう神宮：くみあわせ技 ================= */
+  add({
+    id: 'c18p', ch: 'c18', lv: 'p', title: '川の はば', ans: [10, 1], unit: '', tech: ['c18', 'c14'],
+    q: '川の むこう岸の 木C の ま正面に 立ち（点A）、岸に そって 10 歩いた 点B から 木を 見ると、岸との 角が 45° だった。川の はば AC は いくつ？',
+    view: [-1.8, -1.8, 12, 11.8], init: {},
+    build: function () {
+      var g = { P: {} }, A = pt(0, 0), B = pt(10, 0), C = G.meet(A, pt(0, 1), B, G.dir(135));
+      ptsF(g, { A: A, B: B, C: C }); tri3(g, [225, 315, 90]); askSeg(g, 'A', 'C');
+      g.dims = [{ a: 'A', b: 'B', text: '10', side: -1 }, { a: 'A', b: 'C', text: '？', k: 'ask', side: 1 }];
+      g.angs = [{ at: 'B', a: 'C', b: 'A', text: '45°', rpx: 28 }];
+      g.rights = [{ at: 'A', a: 'B', b: 'C' }];
+      return g;
+    },
+    givens: [gv.len('A', 'B', 10), gv.ang('A', 'B', 'C', 45), gv.perp('A', 'B', 'A', 'C')],
+    answer: function (g) { return dist(g.P.A, g.P.C); },
+    hintLines: [['A', 'B'], ['A', 'C']],
+    hints: ['tan45° ＝ むかいの 辺AC ÷ となりの 辺AB。45° の 直角二等辺三角形は 1：1：√2 だから tan45° ＝ 1。', '', 'AC ＝ 10 × tan45° ＝ 10 × 1'],
+    steps: [
+      { lines: [['A', 'B'], ['A', 'C'], ['B', 'C']], text: '三角形ABC は、角A が 直角・角B が 45° の 直角二等辺三角形。' },
+      { lines: [['A', 'C'], ['A', 'B']], text: '比の名前技：tan45° ＝ AC ÷ AB ＝ 1。' },
+      { lines: [['A', 'C']], text: '川の はば ＝ 10 × 1 ＝ 10（わたらずに はかれた！）' }
+    ]
+  });
+  add({
+    id: 'c18a', ch: 'c18', lv: 'a', title: '塔の 高さ', ans: [3, 1, 3], unit: '', tech: ['c14', 'c13'],
+    q: '塔の ねもと F から 9 はなれた 点P で、塔の てっぺん T を 見上げると 30° だった。塔の 高さ TF は いくつ？',
+    view: [-1.8, -1.8, 11, 6.8], init: {},
+    build: function () {
+      var g = { P: {} }, Pp = pt(0, 0), F = pt(9, 0), T = G.meet(Pp, G.dir(30), F, pt(0, 1));
+      ptsF(g, { P: Pp, F: F, T: T }); g.P.P.ld = 200; g.P.F.ld = 315; g.P.T.ld = 60;
+      g.polys = [{ pts: ['P', 'F', 'T'] }];
+      g.segs = [{ a: 'P', b: 'F' }, { a: 'F', b: 'T', k: 'ask' }, { a: 'T', b: 'P', k: 'thin' }];
+      g.dims = [{ a: 'P', b: 'F', text: '9', side: -1 }, { a: 'F', b: 'T', text: '？', k: 'ask', side: -1 }];
+      g.angs = [{ at: 'P', a: 'F', b: 'T', text: '30°', rpx: 36 }];
+      g.rights = [{ at: 'F', a: 'P', b: 'T' }];
+      return g;
+    },
+    givens: [gv.len('P', 'F', 9), gv.ang('F', 'P', 'T', 30), gv.perp('P', 'F', 'F', 'T')],
+    answer: function (g) { return dist(g.P.T, g.P.F); },
+    hintLines: [['P', 'F'], ['F', 'T']],
+    hints: ['30°・60°・90° の 比は 1：2：√3。30° の むかい（高さ）が 1、となり（きょり 9）が √3。', '', '高さ ＝ 9 ÷ √3 ＝ 9/√3'],
+    steps: [
+      { lines: [['P', 'F'], ['F', 'T'], ['T', 'P']], text: 'さんかく定規技：三角形PFT は 30°・60°・90°。高さ：きょり ＝ 1：√3。' },
+      { lines: [['F', 'T']], text: '比の名前技：tan30° ＝ 1/√3。高さ ＝ 9 × 1/√3 ＝ 9/√3' },
+      { lines: [['F', 'T']], text: '9/√3 ＝ 3√3（9 ＝ 3√3 × √3 だから）' }
+    ]
+  });
+  add({
+    id: 'c18b', ch: 'c18', lv: 'b', title: '円の 中の 正三角形', ans: [2, 1, 3], unit: '', tech: ['c16', 'c13'],
+    q: '半径 2 の 円に ぴったり 入った 正三角形ABC。1辺の 長さは いくつ？',
+    view: [-2.8, -2.8, 2.8, 2.8], init: {},
+    build: function () {
+      var g = { P: {} }, O = pt(0, 0); ptsF(g, { O: O, A: G.polar(O, 2, 90), B: G.polar(O, 2, 210), C: G.polar(O, 2, 330) });
+      g.P.O.ld = 270; g.circs = [{ c: 'O', r: 2 }]; tri3(g);
+      g.dims = [{ a: 'B', b: 'C', text: '？', k: 'ask', side: -1 }];
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '60°', rpx: 26 }];
+      g.texts = [{ x: 1.75, y: 1.9, text: '半径 2' }];
+      return g;
+    },
+    givens: [onCircle(['A', 'B', 'C'], 2), { t: '正三角形（3辺が 同じ）', v: 0, f: function (g) { var a = dist(g.P.A, g.P.B); return Math.abs(dist(g.P.B, g.P.C) - a) + Math.abs(dist(g.P.C, g.P.A) - a); } }],
+    answer: function (g) { return dist(g.P.B, g.P.C); },
+    hintLines: [['O', 'B'], ['O', 'C']],
+    hints: ['正三角形の 角は 60°。正弦定理技：辺 ＝ 直径 × sin60°。', '', '1辺 ＝ 4 × √3/2'],
+    steps: [
+      { lines: [['O', 'B'], ['O', 'C']], text: '外の 円の 直径は 2 × 2 ＝ 4。正三角形の 角は どれも 60°。' },
+      { lines: [['B', 'C']], text: '正弦定理技：辺 ÷ sin60° ＝ 直径 4' },
+      { lines: [['B', 'C']], text: '1辺 ＝ 4 × √3/2 ＝ 2√3' }
+    ]
+  });
+  function tri578(withCircle) {
+    var A = pt(0, 0), B = pt(8, 0), C = G.circCirc(A, 5, B, 7)[0], g;
+    if (withCircle) { g = inFig(A, B, C); g.P.D.lb = ''; g.P.E.lb = ''; g.P.F.lb = ''; }
+    else { g = { P: {} }; ptsF(g, { A: A, B: B, C: C }); tri3(g); }
+    g.P.A.ld = 225; g.P.B.ld = 315; g.P.C.ld = 90;
+    g.dims = [{ a: 'A', b: 'B', text: '8', side: -1, t: 0.8, off: 18 }, { a: 'A', b: 'C', text: '5', side: 1 }, { a: 'B', b: 'C', text: '7', side: 1 }];
+    return g;
+  }
+  var g578 = [gv.len('A', 'B', 8), gv.len('A', 'C', 5), gv.len('B', 'C', 7)];
+  add({
+    id: 'c18c', ch: 'c18', lv: 'c', title: '3つの 辺から 面積', ans: [10, 1, 3], unit: '', tech: ['c17', 'c15'],
+    q: '三角形ABC で、AB ＝ 8、AC ＝ 5、BC ＝ 7。面積は いくつ？',
+    view: [-1.6, -1.6, 9.6, 5.8], init: {},
+    build: function () { return tri578(false); },
+    givens: g578,
+    answer: function (g) { return G.area(g.P.A, g.P.B, g.P.C); },
+    hintLines: [['A', 'B'], ['A', 'C']],
+    hints: ['まず 角A を 出す（余弦定理技）。そのあと 2辺と はさむ 角で 面積（面積の サイン技）。', '', 'cos A ＝ (64 ＋ 25 − 49) ÷ 80 ＝ 1/2 → A ＝ 60°。面積 ＝ 1/2 × 8 × 5 × √3/2'],
+    steps: [
+      { lines: [['A', 'B'], ['A', 'C']], text: '余弦定理技：cos A ＝ (8×8 ＋ 5×5 − 7×7) ÷ (2×8×5) ＝ 1/2 → 角A ＝ 60°' },
+      { lines: [['A', 'B'], ['A', 'C']], text: '面積の サイン技：面積 ＝ 1/2 × 8 × 5 × sin60°' },
+      { lines: [['A', 'B'], ['B', 'C'], ['C', 'A']], text: '＝ 20 × √3/2 ＝ 10√3' }
+    ]
+  });
+  add({
+    id: 'c18d', ch: 'c18', lv: 'd', title: '算額の しめくくり', ans: [1, 1, 3], unit: '', tech: ['c17', 'c15', 'c11'],
+    q: '三角形ABC（AB ＝ 8、AC ＝ 5、BC ＝ 7）の 3つの 辺に ぴったり 接する 円（中心 I）の 半径は いくつ？',
+    view: [-1.6, -1.6, 9.6, 5.8], init: {},
+    build: function () { return tri578(true); },
+    givens: g578.concat([inGiven]),
+    answer: function (g) { return G.distLine(g.P.I, g.P.A, g.P.B); },
+    hintLines: [['I', 'A'], ['I', 'B'], ['I', 'C']],
+    hints: ['上級と 同じ 三角形。面積は 10√3。中の 円は「面積 ＝ 半径 × まわりの 長さ ÷ 2」。', '', '10√3 ＝ 半径 ×（8 ＋ 5 ＋ 7）÷ 2 ＝ 半径 × 10'],
+    steps: [
+      { lines: [['A', 'B'], ['A', 'C']], text: '余弦定理技＋面積の サイン技：角A ＝ 60°、面積 ＝ 10√3。' },
+      { lines: [['I', 'A'], ['I', 'B'], ['I', 'C']], text: '外の円・中の円技：面積 ＝ 半径 ×（8 ＋ 5 ＋ 7）÷ 2 ＝ 半径 × 10' },
+      { lines: [['I', 'D']], text: '半径 × 10 ＝ 10√3 → 半径 ＝ √3。技を つないで、ぜんぶの 道を めぐった！' }
+    ]
+  });
+
   function byCh(id) { for (var i = 0; i < CH.length; i++) if (CH[i].id === id) return CH[i]; return null; }
   CH.forEach(function (c, i) { c.index = i; });
   L.forEach(function (p, i) {
     p.index = i; p.kind = p.lv === 'p' ? 'practice' : 'main'; p.level = LEVELS[p.lv]; p.chapter = byCh(p.ch);
     p.movable = !!p.handles; p.handles = p.handles || {}; p.watch = p.watch || [];
+    p.ans = G.norm(p.ans); p.root = p.chapter.part === 'p3';          // 第3部は √ の キーが 出る
     if (!p.move) p.move = 'この 図は 形が 1つに 決まるので うごかせない。じっくり 見て 考えよう。';
     /* ヒント②：使う 技（カード）を さす */
     p.hints[1] = p.tech.map(function (id) { var c = byCh(id); return '「' + c.tech + '」（' + c.name + '）'; }).join(' ＋ ') + ' を 使おう。' + byCh(p.tech[0]).rule + '。';
@@ -1711,6 +2270,153 @@
       { d: 4.5, a: { h: 12, cut: 1 }, hl: [['A', 'C'], ['C', 'G'], ['A', 'G']], cap: 'つぎに、AC と 高さCG で できる「切り口」の 三角形ACG を 見る。' },
       { d: 5.5, a: { h: 12, cut: 1 }, b: { h: 7, cut: 1 }, finger: 'G', cap: '高さを かえても、切り口の 角C は いつも 直角（柱は 底に まっすぐ 立つ）。' },
       { d: 5, a: { h: 7, cut: 1 }, b: { h: 12, cut: 1 }, cap: '5×5 ＋ 12×12 ＝ 13×13 → AG ＝ 13。立体は 切り口を 平らに かき直す。これが「切り口技」。', big: 'AG ＝ 13' }
+    ]
+  };
+
+  /* ---------- 第3部の お手本 ---------- */
+  function r2(v) { return Math.abs(v - Math.round(v)) < 0.005 ? String(Math.round(v)) : v.toFixed(1); }
+  INTRO.c13 = {
+    view: [-1.1, -1.2, 5.1, 4.2],
+    build: function (s) {
+      var g = { P: {} }, k = s.k, A, B, C;
+      if (s.m < 0.5) {            /* ましかくを ななめに：45°・45°・90° */
+        A = pt(0, 0); B = pt(3 * k, 0); C = pt(3 * k, 3 * k);
+        g.P.A = at(A, { f: 1, ld: 200 }); g.P.B = at(B, { ld: 315 }); g.P.C = at(C, { d: 1, ld: 60 }); g.P.D = P(0, 3 * k, { ld: 135 });
+        tri3(g);
+        g.segs.unshift({ a: 'C', b: 'D', k: 'dash' }, { a: 'D', b: 'A', k: 'dash' });
+        g.dims = [{ a: 'A', b: 'B', text: r2(k), side: -1 }, { a: 'B', b: 'C', text: r2(k), side: -1 }, { a: 'A', b: 'C', text: k === 1 ? '√2' : '', side: 1, k: 'ask' }];
+        g.angs = [{ at: 'A', a: 'B', b: 'C', text: '45°', rpx: 30 }];
+        g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      } else {                     /* 正三角形を まっぷたつ：30°・60°・90° */
+        B = pt(0, 0); C = pt(4 * k, 0); A = G.circCirc(B, 4 * k, C, 4 * k)[0];
+        g.P.A = at(A, { d: 1, ld: 90 }); g.P.B = at(B, { f: 1, ld: 225 }); g.P.C = at(C, { ld: 315 }); g.P.M = at(G.mid(B, C), { ld: 270 });
+        g.polys = [{ pts: ['A', 'B', 'M'] }, { pts: ['A', 'M', 'C'], fill: 'rgba(31,111,184,.10)' }];
+        g.segs = [{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, { a: 'C', b: 'A' }];
+        if (s.cut > 0.5) {
+          g.segs.push({ a: 'A', b: 'M', k: 'ask' });
+          g.dims = [{ a: 'B', b: 'M', text: r2(k), side: -1 }, { a: 'A', b: 'B', text: r2(2 * k), side: -1 }];
+          if (k === 1) g.dims.push({ a: 'A', b: 'M', text: '√3', side: -1, k: 'ask' });
+          g.rights = [{ at: 'M', a: 'A', b: 'B' }];
+          g.angs = [{ at: 'B', a: 'C', b: 'A', text: '60°', rpx: 22 }];
+        } else g.dims = [{ a: 'A', b: 'B', text: '2', side: 1 }, { a: 'B', b: 'C', text: '2', side: -1 }, { a: 'A', b: 'C', text: '2', side: -1 }];
+      }
+      return g;
+    },
+    watch: [{ t: 'みじかい 辺', f: function (g) { return g.P.M ? dist(g.P.B, g.P.M) / 2 : dist(g.P.A, g.P.B) / 3; } },
+      { t: 'ななめ ÷ みじかい 辺', same: 1, dp: 2, f: function (g) { return g.P.M ? dist(g.P.A, g.P.B) / dist(g.P.B, g.P.M) : dist(g.P.A, g.P.C) / dist(g.P.A, g.P.B); } },
+      { t: '高さ ÷ みじかい 辺', same: 1, dp: 2, f: function (g) { return g.P.M ? dist(g.P.A, g.P.M) / dist(g.P.B, g.P.M) : NaN; } }],
+    scenes: [
+      { d: 4.5, a: { m: 0, k: 1, cut: 0 }, hl: [['A', 'C']], cap: '1辺 1 の ましかくを ななめに 切ると、45° の 直角三角形。ななめは ましかく技で √2（やく 1.41）。', big: '1×1 ＋ 1×1 ＝ 2 → √2' },
+      { d: 5, a: { m: 0, k: 1, cut: 0 }, b: { m: 0, k: 0.55, cut: 0 }, finger: 'C', cap: '大きさを かえても、辺の 比は 1：1：√2 の まま。' },
+      { d: 4.5, a: { m: 1, k: 1, cut: 0 }, cap: 'こんどは 1辺 2 の 正三角形。角は ぜんぶ 60°。' },
+      { d: 5, a: { m: 1, k: 1, cut: 1 }, hl: [['A', 'M']], cap: 'まっぷたつに すると 30°・60°・90° の 三角形。みじかい 辺 1、ななめ 2、高さは ましかく技で √3（やく 1.73）。', big: '2×2 − 1×1 ＝ 3 → √3' },
+      { d: 5, a: { m: 1, k: 1, cut: 1 }, b: { m: 1, k: 0.6, cut: 1 }, finger: 'A', cap: '比は いつも 1：2：√3。2つの 三角形の 比を 使うのが「さんかく定規技」。' }
+    ]
+  };
+  INTRO.c14 = {
+    view: [-1.6, -1.8, 10.6, 6.6],
+    build: function (s) {
+      var g = { P: {} }, A = pt(0, 0), B = pt(s.x, 0), C = G.meet(A, G.dir(30), B, pt(0, 1));
+      g.P.A = at(A, { f: 1, ld: 200 }); g.P.B = at(B, { ld: 315 }); g.P.C = at(C, { d: 1, ld: 60 });
+      tri3(g);
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '30°', rpx: 32 }];
+      g.rights = [{ at: 'B', a: 'A', b: 'C' }];
+      g.dims = s.nm > 0.5 ? [{ a: 'B', b: 'C', text: 'むかい', side: -1 }, { a: 'A', b: 'C', text: 'ななめ', side: 1 }, { a: 'A', b: 'B', text: 'となり', side: -1 }]
+        : [{ a: 'B', b: 'C', text: r2(dist(B, C)), side: -1 }, { a: 'A', b: 'C', text: r2(dist(A, C)), side: 1 }];
+      return g;
+    },
+    watch: [w.len('B', 'C', { t: 'むかいの 辺BC' }), w.len('A', 'C', { t: 'ななめの 辺AC' }),
+      { t: 'sin＝むかい÷ななめ', same: 1, dp: 2, f: function (g) { return dist(g.P.B, g.P.C) / dist(g.P.A, g.P.C); } },
+      { t: 'cos＝となり÷ななめ', same: 1, dp: 2, f: function (g) { return dist(g.P.A, g.P.B) / dist(g.P.A, g.P.C); } }],
+    scenes: [
+      { d: 4.5, a: { x: 5.2, nm: 0 }, cap: '直角三角形は、角を 1つ 決めると 形が 決まる（大きさだけ ちがう）。ここでは 30°。' },
+      { d: 5.5, a: { x: 5.2, nm: 0 }, b: { x: 8.6, nm: 0 }, finger: 'C', cap: '大きさを かえても「むかいの 辺 ÷ ななめの 辺」は かわらない。この 比の 名前が sin（サイン）。' },
+      { d: 5, a: { x: 8.6, nm: 1 }, cap: '「となりの 辺 ÷ ななめ」が cos（コサイン）、「むかい ÷ となり」が tan（タンジェント）。', big: 'sin・cos・tan ＝ 辺の 比の 名前' },
+      { d: 5, a: { x: 6.93, nm: 0 }, hl: [['B', 'C'], ['A', 'C']], cap: '30° なら さんかく定規技で 1：2：√3。だから sin30° ＝ 1/2、cos30° ＝ √3/2。表を おぼえなくても 図から 読める。', big: 'sin30° ＝ 4 ÷ 8 ＝ 1/2' },
+      { d: 4.5, a: { x: 6.93, nm: 0 }, b: { x: 5.2, nm: 0 }, cap: '角度と 辺が 1つ わかれば、のこりの 辺が わかる。これが「比の名前技」。' }
+    ]
+  };
+  INTRO.c15 = {
+    view: [-1.6, -1.8, 9.6, 7],
+    build: function (s) {
+      var g = { P: {} }, B = pt(0, 0), C = pt(8, 0), A = G.polar(B, 6, s.th), H = G.foot(A, B, C);
+      g.P.A = at(A, { d: 1, ld: 90 }); g.P.B = at(B, { f: 1, ld: 225 }); g.P.C = at(C, { f: 1, ld: 315 }); g.P.H = at(H, { ld: 270 });
+      tri3(g);
+      g.dims = [{ a: 'A', b: 'B', text: '6', side: 1 }, { a: 'B', b: 'C', text: '8', side: -1, t: 0.85, off: 20 }];
+      g.angs = [{ at: 'B', a: 'C', b: 'A', text: Math.round(s.th) + '°', rpx: 30 }];
+      return g;
+    },
+    watch: [{ t: '高さAH', f: function (g) { return dist(g.P.A, g.P.H); } }, w.area('A', 'B', 'C', { t: '面積', same: 0 }),
+      { t: '1/2×8×6×sinB', f: function (g) { return 0.5 * 8 * 6 * Math.sin(G.angle(g.P.A, g.P.B, g.P.C) * Math.PI / 180); } }, { t: '2つの 差', same: 1, f: function () { return 0; } }],
+    scenes: [
+      { d: 4, a: { th: 30 }, cap: '2つの 辺 8 と 6、はさむ 角は 30°。高さが 書いて ない。面積は？' },
+      { d: 5, a: { th: 30 }, aux: [['A', 'H']], rights: [{ at: 'H', a: 'A', b: 'C' }], cap: '高さを ひくと 30° の 直角三角形。比の名前技：高さ ＝ 6 × sin30° ＝ 3。', big: '高さ ＝ 6 × 1/2 ＝ 3' },
+      { d: 4.5, a: { th: 30 }, aux: [['A', 'H']], cap: 'あとは はんぶん技：面積 ＝ 8 × 3 ÷ 2 ＝ 12。', big: '1/2 × 8 × 6 × sin30° ＝ 12' },
+      { d: 5.5, a: { th: 30 }, b: { th: 75 }, finger: 'A', aux: [['A', 'H']], cap: '角を かえても「1/2 × 2つの 辺 × sin（はさむ 角）」は 面積と ぴったり 同じ。' },
+      { d: 4.5, a: { th: 75 }, b: { th: 60 }, cap: '高さが なくても、2辺と はさむ 角で 面積。これが「面積の サイン技」。' }
+    ]
+  };
+  INTRO.c16 = {
+    view: [-6.4, -6.4, 6.4, 6.4],
+    build: function (s) {
+      var g = { P: {} }, O = pt(0, 0);
+      g.P.O = at(O, { f: 1, ld: 270 }); g.P.B = at(G.polar(O, 5, -120), { f: 1 }); g.P.C = at(G.polar(O, 5, -60), { f: 1 }); g.P.A = at(G.polar(O, 5, s.th), { d: 1 });
+      g.circs = [{ c: 'O', r: 5 }]; tri3(g);
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: '30°', rpx: 30 }];
+      g.dims = [{ a: 'B', b: 'C', text: '5', side: -1 }];
+      return g;
+    },
+    watch: [w.len('A', 'B'), w.ang('B', 'A', 'C', { t: '角A', same: 1 }),
+      { t: 'BC ÷ sin A', same: 1, f: function (g) { return dist(g.P.B, g.P.C) / Math.sin(G.angle(g.P.B, g.P.A, g.P.C) * Math.PI / 180); } }, { t: '円の 直径', same: 1, f: function () { return 10; } }],
+    scenes: [
+      { d: 4, a: { th: 110 }, cap: '三角形ABC を、3つの 角を 通る 円（外の 円・半径 5）に 入れる。' },
+      { d: 5, a: { th: 110 }, b: { th: 20 }, finger: 'A', cap: 'A を 円の上で うごかしても、角A は 30° の まま（円周角技）。' },
+      { d: 5, a: { th: 20 }, b: { th: 60 }, finger: 'A', cap: 'A を、B の ま反対（BA が 直径に なる 所）まで はこぶ。' },
+      { d: 5.5, a: { th: 60 }, hl: [['A', 'B']], rights: [{ at: 'C', a: 'A', b: 'B' }], cap: '直径を 見る 角C は 90°。直角三角形だから sin A ＝ BC ÷ 直径。つまり BC ÷ sin A ＝ 直径！', big: '5 ÷ 1/2 ＝ 10 ＝ 直径' },
+      { d: 4.5, a: { th: 60 }, b: { th: 100 }, cap: 'どの 辺でも「辺 ÷ sin（むかいの 角）＝ 外の 円の 直径」。これが「正弦定理技」。' }
+    ]
+  };
+  INTRO.c17 = {
+    view: [-3.4, -1.8, 9.6, 6.6],
+    build: function (s) {
+      var g = sas(8, 5, s.th); g.P.C.f = 0; g.P.C.d = 1;
+      g.P.H = at(G.foot(g.P.C, g.P.A, g.P.B), { ld: 270 });
+      askSeg(g, 'B', 'C');
+      g.dims = [{ a: 'A', b: 'B', text: '8', side: -1, t: 0.85, off: 20 }, { a: 'A', b: 'C', text: '5', side: 1 }, { a: 'B', b: 'C', text: r2(dist(g.P.B, g.P.C)), side: 1, k: 'ask' }];
+      g.angs = [{ at: 'A', a: 'B', b: 'C', text: Math.round(s.th) + '°', rpx: 24 }];
+      return g;
+    },
+    watch: [{ t: 'BC × BC', f: function (g) { var d = dist(g.P.B, g.P.C); return d * d; } },
+      { t: '25＋64−80×cosA', f: function (g) { return 89 - 80 * Math.cos(G.angle(g.P.B, g.P.A, g.P.C) * Math.PI / 180); } }, { t: '2つの 差', same: 1, f: function () { return 0; } }],
+    scenes: [
+      { d: 4, a: { th: 60 }, cap: '直角で ない 三角形。2つの 辺 5 と 8、はさむ 角 60°。のこりの 辺BC は？' },
+      { d: 5, a: { th: 60 }, aux: [['C', 'H']], rights: [{ at: 'H', a: 'C', b: 'B' }], cap: 'C から まっすぐ 線を おろすと 直角三角形が 2つ（わけわけ技）。ましかく技を 2回 使える。' },
+      { d: 5, a: { th: 60 }, aux: [['C', 'H']], cap: 'まとめると：BC×BC ＝ 5×5 ＋ 8×8 − 2×5×8×cos60° ＝ 25 ＋ 64 − 40 ＝ 49。', big: '49 → BC ＝ 7' },
+      { d: 5.5, a: { th: 60 }, b: { th: 90 }, finger: 'C', cap: '角を 90° に すると cos が 0 に なって、ましかく技 そのもの。つまり ましかく技の ひろがり。' },
+      { d: 4.5, a: { th: 90 }, b: { th: 120 }, finger: 'C', cap: '90° より 大きいと cos が マイナスで、そのぶん 長くなる。これが「余弦定理技」。' }
+    ]
+  };
+  INTRO.c18 = {
+    view: [-2, -1.8, 17.6, 7.6],
+    build: function (s) {
+      var g = { P: {} }, F = pt(15, 0), T = pt(15, 3 * Math.sqrt(3)), Pp = pt(15 - s.d, 0);
+      g.P.P = at(Pp, { d: 1, ld: 225 }); g.P.F = at(F, { f: 1, ld: 315 }); g.P.T = at(T, { f: 1, ld: 60 });
+      g.P.G1 = P(-1.5, 0, { hide: 1 }); g.P.G2 = P(17, 0, { hide: 1 });
+      g.polys = [{ pts: ['P', 'F', 'T'] }];
+      g.segs = [{ a: 'G1', b: 'G2', k: 'thin' }, { a: 'P', b: 'F' }, { a: 'F', b: 'T', k: 'ask' }, { a: 'T', b: 'P', k: 'dash' }];
+      g.dims = [{ a: 'P', b: 'F', text: r2(s.d), side: -1 }, { a: 'F', b: 'T', text: '？', k: 'ask', side: -1 }];
+      g.angs = [{ at: 'P', a: 'F', b: 'T', text: Math.round(G.angle(F, Pp, T)) + '°', rpx: 34 }];
+      g.rights = [{ at: 'F', a: 'P', b: 'T' }];
+      return g;
+    },
+    watch: [w.len('P', 'F', { t: 'はなれた きょり' }), w.ang('F', 'P', 'T', { t: '見上げる 角' }),
+      { t: 'きょり × tan（角）', same: 1, dp: 2, f: function (g) { return dist(g.P.P, g.P.F) * Math.tan(G.angle(g.P.F, g.P.P, g.P.T) * Math.PI / 180); } }],
+    scenes: [
+      { d: 4, a: { d: 9 }, cap: 'とどかない 塔の 高さを 知りたい。はなれた 所から、てっぺんを 見上げる 角を はかる。' },
+      { d: 5, a: { d: 9 }, hl: [['P', 'F'], ['F', 'T']], cap: '地面と 塔で 直角三角形。比の名前技：高さ ＝ はなれた きょり × tan（見上げる 角）。' },
+      { d: 5.5, a: { d: 9 }, b: { d: 14 }, finger: 'P', cap: 'どこから はかっても、「きょり × tan」は 同じ 高さに なる。' },
+      { d: 5, a: { d: 14 }, b: { d: 9 }, finger: 'P', cap: '9 はなれて 30° なら、さんかく定規技で tan30° ＝ 1/√3。高さ ＝ 9/√3 ＝ 3√3。', big: '9 ÷ √3 ＝ 3√3' },
+      { d: 4.5, a: { d: 9 }, cap: 'これまでの 技を つないで とく。これが さいごの「くみあわせ技」。' }
     ]
   };
 

@@ -13,12 +13,16 @@ SHOTS.mkdir(parents=True, exist_ok=True)
 IDS = ['c1p', 'c1a', 'c1b', 'c1c', 'c2p', 'c2a', 'c2b', 'c2c', 'c3p', 'c3a', 'c3b', 'c3c', 'c4p', 'c4a', 'c4b', 'c4c',
        'c5p', 'c5a', 'c5b', 'c5c', 'c5d', 'c6p', 'c6a', 'c6b', 'c6c', 'c6d',
        'c7p', 'c7a', 'c7b', 'c7c', 'c8p', 'c8a', 'c8b', 'c8c', 'c9p', 'c9a', 'c9b', 'c9c', 'c10p', 'c10a', 'c10b', 'c10c',
-       'c11p', 'c11a', 'c11b', 'c11c', 'c11d', 'c12p', 'c12a', 'c12b', 'c12c', 'c12d']
+       'c11p', 'c11a', 'c11b', 'c11c', 'c11d', 'c12p', 'c12a', 'c12b', 'c12c', 'c12d',
+       'c13p', 'c13a', 'c13b', 'c13c', 'c14p', 'c14a', 'c14b', 'c14c', 'c15p', 'c15a', 'c15b', 'c15c', 'c16p', 'c16a', 'c16b', 'c16c',
+       'c17p', 'c17a', 'c17b', 'c17c', 'c17d', 'c18p', 'c18a', 'c18b', 'c18c', 'c18d']
 CHS1 = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
 CHS2 = ['c7', 'c8', 'c9', 'c10', 'c11', 'c12']
-CHS = CHS1 + CHS2
+CHS3 = ['c13', 'c14', 'c15', 'c16', 'c17', 'c18']
+CHS = CHS1 + CHS2 + CHS3
 NCH = len(CHS)
 def ch_of(pid): return pid[:-1]
+R2, R3, R5, R7 = math.sqrt(2), math.sqrt(3), math.sqrt(5), math.sqrt(7)
 MAINS = [i for i in IDS if not i.endswith('p')]
 TOT = len(MAINS) * 3
 # 答えの 検算（プログラムとは 別に、公式から 手で 立てた 式）
@@ -36,8 +40,21 @@ BY_HAND = {
     'c9p': 12, 'c9a': math.sqrt(13 ** 2 - 5 ** 2), 'c9b': 7 + 8 - 9, 'c9c': math.sqrt((9 + 4) ** 2 - (9 - 4) ** 2),
     'c10p': 10 / 2, 'c10a': 8 * 6 / 2, 'c10b': math.sqrt(4 ** 2 + 3 ** 2), 'c10c': 48 / 4,
     'c11p': 5 + 3, 'c11a': 2 * (6 * 8 / 2) / (6 + 8 + 10), 'c11b': 12 ** 2 / (2 * (6 + 12)), 'c11c': 2 * 84 / (13 + 14 + 15), 'c11d': 5 * 5 * 6 / (4 * (6 * 4 / 2)),
+    # 第3部（√ が 入る。値は 数で、書き方は FORM で たしかめる）
+    'c13p': 2, 'c13a': 4 * R2, 'c13b': 6 * R3 / 2, 'c13c': 6 / (R3 / 2),
+    'c14p': 3 / 5, 'c14a': 3 / 6, 'c14b': 4 / (4 * R2), 'c14c': 10 * math.tan(math.radians(60)),
+    'c15p': 6 * math.sin(math.radians(30)), 'c15a': 0.5 * 6 * 4 * math.sin(math.radians(30)), 'c15b': 0.5 * 6 * 4 * math.sin(math.radians(60)), 'c15c': 8 * 5 * math.sin(math.radians(60)),
+    'c16p': 2 * 4 * math.sin(math.radians(30)), 'c16a': 6 / math.sin(math.radians(30)) / 2, 'c16b': 6 * math.sin(math.radians(30)) / math.sin(math.radians(45)), 'c16c': 6 / math.sin(math.radians(60)) / 2,
+    'c17p': math.sqrt(64 + 9 - 2 * 8 * 3 * 0.5), 'c17a': math.sqrt(9 + 4 - 2 * 3 * 2 * 0.5), 'c17b': math.sqrt(25 + 9 + 2 * 5 * 3 * 0.5), 'c17c': math.degrees(math.acos((64 + 25 - 49) / 80)),
+    'c17d': math.sqrt(9 + 2 - 2 * 3 * R2 * (R2 / 2)),
+    'c18p': 10 * math.tan(math.radians(45)), 'c18a': 9 * math.tan(math.radians(30)), 'c18b': 2 * 2 * math.sin(math.radians(60)), 'c18c': 0.5 * 8 * 5 * math.sin(math.radians(60)), 'c18d': 2 * (0.5 * 8 * 5 * (R3 / 2)) / (8 + 5 + 7),
     'c12p': math.sqrt(4 ** 2 + 3 ** 2), 'c12a': math.sqrt(8 ** 2 + 6 ** 2) * 5, 'c12b': math.sqrt(4 ** 2 + 3 ** 2 + 12 ** 2), 'c12c': math.sqrt(8 ** 2 + (4 + 2) ** 2), 'c12d': 6 * math.sqrt(4 ** 2 + 3 ** 2) / 2,
 }
+
+# 第3部の 答えの「すっきりした 書き方」（記号の 形）
+FORM = {'c13p': '2', 'c13a': '4√2', 'c13b': '3√3', 'c13c': '4√3', 'c14p': '3/5', 'c14a': '1/2', 'c14b': '√2/2', 'c14c': '10√3',
+        'c15p': '3', 'c15a': '6', 'c15b': '6√3', 'c15c': '20√3', 'c16p': '4', 'c16a': '6', 'c16b': '3√2', 'c16c': '2√3',
+        'c17p': '7', 'c17a': '√7', 'c17b': '7', 'c17c': '60', 'c17d': '√5', 'c18p': '10', 'c18a': '3√3', 'c18b': '2√3', 'c18c': '10√3', 'c18d': '√3'}
 
 fails = []
 def ok(cond, msg, info=''):
@@ -109,8 +126,7 @@ def tap(pg, name):
 def type_answer(pg, text):
     for ch in text: pg.click('.key[data-k="%s"]' % ch)
 def ans_text(pg, pid):
-    a = pg.evaluate("SangakuData.byId('%s').ans" % pid)
-    return str(a[0]) if a[1] == 1 else '%d/%d' % (a[0], a[1])
+    return pg.evaluate("SangakuGeo.ansText(SangakuData.byId('%s').ans)" % pid)
 def solve(pg, pid, hints=0, text=None, src='shrine'):
     sg(pg, "open('%s','%s')" % (pid, src)); pg.wait_for_timeout(120)
     for _ in range(hints): pg.click('#btn-hint')
@@ -131,15 +147,15 @@ with sync_playwright() as p:
     print('[1] ぜんぶの 問題の 検算：答え ＝ 座標からの 計算 ＝ 手で 立てた 式（はじめの 図＋動かした 図 200とおり）')
     ctx, pg, errs = open_page(b, save=ALL_SEEN)
     ids = pg.evaluate('SangakuData.problems.map(p=>p.id)')
-    ok(ids == IDS and 25 <= len([i for i in ids if ch_of(i) in CHS1]) <= 30 and 25 <= len([i for i in ids if ch_of(i) in CHS2]) <= 30, '問題は %d問（ためし %d ＋ 本番 %d。第1部 26・第2部 26）' % (len(ids), NCH, len(MAINS)), ids)
+    ok(ids == IDS and 25 <= len([i for i in ids if ch_of(i) in CHS1]) <= 30 and 25 <= len([i for i in ids if ch_of(i) in CHS2]) <= 30 and 25 <= len([i for i in ids if ch_of(i) in CHS3]) <= 30, '問題は %d問（ためし %d ＋ 本番 %d。第1部・第2部・第3部 26 ずつ）' % (len(ids), NCH, len(MAINS)), ids)
     st = pg.evaluate('''() => ({ parts: SangakuData.parts.map(p => [p.id, !!p.soon, SangakuData.chaptersOf(p.id).length]),
       chs: SangakuData.chapters.map(c => ({ id: c.id, part: c.part, intro: !!SangakuData.intro[c.id], prac: !!SangakuData.practiceOf(c.id), mains: SangakuData.mainsOf(c.id).map(p => p.lv).join(''), tech: c.tech, rule: c.rule })) })''')
-    ok(st['parts'] == [['p1', False, 6], ['p2', False, 6], ['p3', True, 0]], '部は 3つ：第1部・第2部に 神社 6つずつ、第3部は じゅんび中', st['parts'])
+    ok(st['parts'] == [['p1', False, 6], ['p2', False, 6], ['p3', False, 6]], '部は 3つ：どの 部にも 神社 6つ', st['parts'])
     ok([c['id'] for c in st['chs']] == CHS and all(c['intro'] and c['prac'] and c['mains'][:3] == 'abc' and c['tech'].endswith('技') and c['rule'] for c in st['chs']), 'どの 神社にも お手本・ためし・本番（初級→中級→上級）・崩し方（技）が ある', st['chs'])
-    ok(len(set(c['tech'] for c in st['chs'])) == NCH and [c['part'] for c in st['chs']] == ['p1'] * 6 + ['p2'] * 6, '崩し方は 12：' + '・'.join(c['tech'] for c in st['chs']))
+    ok(len(set(c['tech'] for c in st['chs'])) == NCH and [c['part'] for c in st['chs']] == ['p1'] * 6 + ['p2'] * 6 + ['p3'] * 6, '崩し方は 18：' + '・'.join(c['tech'] for c in st['chs']))
     res = pg.evaluate('''() => SangakuData.problems.map(p => {
       let seed = 20261223; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-      const want = p.ans[0] / p.ans[1], s = SangakuData.newState(p), names = Object.keys(p.handles), g0 = p.build(SangakuData.newState(p));
+      const want = SangakuGeo.ansValue(p.ans), s = SangakuData.newState(p), names = Object.keys(p.handles), g0 = p.build(SangakuData.newState(p));
       let worst = 0, bad = [], moved = 0, out = 0, prev = JSON.stringify(s), wbad = [], chg = 0;
       for (let k = 0; k < 200; k++) {
         if (k && names.length) p.handles[names[k % names.length]](s, { x: p.view[0] + rnd() * (p.view[2] - p.view[0]), y: p.view[1] + rnd() * (p.view[3] - p.view[1]) });
@@ -156,17 +172,19 @@ with sync_playwright() as p:
         dpts: pts.filter(n => g0.P[n].d).length, same: p.watch.filter(w => w.same).length, chgN: p.watch.filter(w => !w.same).length, askSame: p.watch.filter(w => w.ask).every(w => w.same),
         linesOk: lines.every(l => pts.includes(l[0]) && pts.includes(l[1])), hintN: p.hintLines.length, techOk: p.tech.length >= 1 && p.tech.every(t => !!SangakuData.chapter(t)) && p.tech.every(t => p.hints[1].includes(SangakuData.chapter(t).tech)),
         later: p.tech.every(t => SangakuData.chapter(t).index <= p.chapter.index || p.lv === 'c' || p.lv === 'd'),
-        int: Number.isInteger(p.ans[0]) && Number.isInteger(p.ans[1]) && p.ans[1] > 0, noRoot: !/[√π]/.test(p.q + p.hints.join('') + p.steps.map(s => s.text).join('')) };
+        int: p.ans.length === 3 && p.ans.every(Number.isInteger) && p.ans[1] > 0 && p.ans[2] >= 1, form: SangakuGeo.ansText(p.ans), root: p.root, part: p.chapter.part,
+        noRoot: !/π/.test(p.q + p.hints.join('') + p.steps.map(s => s.text).join('')) && (p.root || (p.ans[2] === 1 && !/√/.test(p.q + p.hints.join('') + p.steps.map(s => s.text).join(''))))  };
     })''')
     for r in res:
         hand = BY_HAND[r['id']]
-        ok(r['worst'] < 1e-6 and abs(hand - r['want']) < 1e-9, '%s 答え %.6g：座標からの 計算と 一致（ずれ %.1e）・手の 式と 一致' % (r['id'], r['want'], r['worst']), (r, hand))
+        ok(r['worst'] < 1e-6 and abs(hand - r['want']) < 1e-9, '%s 答え %s（%.6g）：座標からの 計算と 一致（ずれ %.1e）・手の 式と 一致' % (r['id'], r['form'], r['want'], r['worst']), (r, hand))
+        if r['id'] in FORM: ok(r['form'] == FORM[r['id']] and r['root'], '%s 答えの 書き方（記号の 形）＝ %s' % (r['id'], FORM[r['id']]), r['form'])
         ok(not r['bad'] and r['givens'] >= 2 and r['out'] == 0, '%s 問題文の 条件（%d こ）が どの 図でも なりたつ・図が 板の 外に 出ない' % (r['id'], r['givens']), r)
         if r['movable']:
             ok(r['moved'] > 40 and r['dpts'] >= 1 and r['same'] >= 1 and r['chgN'] >= 1 and not r['wbad'] and r['chg'] > 40 and r['askSame'], '%s 動かせる：「かわらない」もの（%d こ）は 本当に かわらず、「かわる」もの（%d こ）は かわる' % (r['id'], r['same'], r['chgN']), r)
         else:
             ok(r['moved'] == 0 and r['dpts'] == 0, '%s 形が 1つに 決まる 問題：動かせる 点は ない' % r['id'], r)
-    ok(all(r['hints'] == 3 and r['steps'] == 3 and r['linesOk'] and 1 <= r['hintN'] <= 3 and r['int'] and r['noRoot'] for r in res), 'どの 問題も ヒント 3だん・解き方 3コマ・光る 線は 3本まで・答えは 整数か 分数（√・π なし）')
+    ok(all(r['hints'] == 3 and r['steps'] == 3 and r['linesOk'] and 1 <= r['hintN'] <= 3 and r['int'] and r['noRoot'] for r in res), 'どの 問題も ヒント 3だん・解き方 3コマ・光る 線は 3本まで。第1部・第2部は 整数か 分数（√ なし）、第3部だけ √。π は どこにも なし', [r['id'] for r in res if not (r['int'] and r['noRoot'])])
     ok(all(r['techOk'] for r in res), 'ヒント②は 使う 崩し方カード（○○技）を さす', [r['id'] for r in res if not r['techOk']])
     ok(all(r['later'] for r in res), 'まだ 教わっていない 技は、上級・ちょうせん 以外では 使わない', [r['id'] for r in res if not r['later']])
     mv = [r['id'] for r in res if r['movable']]
@@ -290,11 +308,11 @@ with sync_playwright() as p:
     print('[7] 道のり：お手本 → ためし → 本番 → カード → 次の 神社（章の 順番どおりに ひらく）')
     ctx, pg, errs = open_page(b)
     pg.click('#btn-start'); ok(sg(pg, 'screen()') == 'map', 'はじめる → 道のり')
-    ok(pg.locator('.pin').count() == NCH and pg.locator('#part-p1 .pin').count() == 6 and pg.locator('#part-p2 .pin').count() == 6 and pg.locator('.pin.locked').count() == NCH - 1 and pg.locator('.stop.now #pin-c1').count() == 1, '一本道に 神社が 第1部 6つ・第2部 6つ。はじめは 1つ目だけ ひらいていて、キュッポは そこに いる')
+    ok(pg.locator('.pin').count() == NCH and pg.locator('#part-p1 .pin').count() == 6 and pg.locator('#part-p2 .pin').count() == 6 and pg.locator('#part-p3 .pin').count() == 6 and pg.locator('.pin.locked').count() == NCH - 1 and pg.locator('.stop.now #pin-c1').count() == 1, '一本道に 神社が 第1部・第2部・第3部 6つずつ。はじめは 1つ目だけ ひらいていて、キュッポは そこに いる')
     order = pg.evaluate("[...document.querySelectorAll('.pin')].map(e=>[e.id,Math.round(e.getBoundingClientRect().top),Math.round(e.getBoundingClientRect().left)])")
     ok([o[0] for o in order] == ['pin-' + c for c in CHS] and all(order[i][1] < order[i + 1][1] for i in range(NCH - 1)) and len(set(o[2] for o in order)) == 1, '神社は 上から 下へ 1列（順番が ひと目で わかる）', order)
-    ok(pg.locator('.part').count() == 3 and pg.locator('.part.soon').count() == 1 and pg.locator('.part.soon button, .part.soon a').count() == 0 and pg.inner_text('#part-p3 .soon-box') == 'つづきは じゅんび中' and '第3部' in pg.inner_text('#part-p3') and '円と 四角形' in pg.inner_text('#part-p2 .part-h'), '第2部の 道が 見える・第3部は「つづきは じゅんび中」（入口は ない）')
-    pg.locator('#part-p3').scroll_into_view_if_needed(); pg.click('#part-p3'); pg.click('#pin-c7'); ok(sg(pg, 'screen()') == 'map' and 'ふくろう天神' in pg.inner_text('#pin-c7'), 'じゅんび中の 部・まだ ひらいていない 第2部は さわっても 入れない（ふくろう天神の あと と 出る）', pg.inner_text('#pin-c7'))
+    ok(pg.locator('.part').count() == 3 and pg.locator('.part.soon').count() == 0 and '角度と 長さ' in pg.inner_text('#part-p3 .part-h') and '円と 四角形' in pg.inner_text('#part-p2 .part-h') and pg.locator('#final-goal').count() == 1 and pg.locator('#final-goal.done').count() == 0 and '0 / 18' in pg.inner_text('#final-goal'), '第3部まで 道が ならび、さいごに ゴール（まだ 0 / 18）')
+    pg.click('#pin-c13'); pg.click('#final-goal'); pg.click('#pin-c7'); ok(sg(pg, 'screen()') == 'map' and 'ふくろう天神' in pg.inner_text('#pin-c7') and 'つる神宮' in pg.inner_text('#pin-c13'), 'まだ ひらいていない 第2部・第3部は さわっても 入れない（前の 神社の 名前が 出る）', pg.inner_text('#pin-c13'))
     pg.wait_for_timeout(100); pg.evaluate('scrollTo(0,0)'); pg.screenshot(path=str(SHOTS / 'map.png'))
     pg.click('#pin-c2'); ok(sg(pg, 'screen()') == 'map' and 'こねこ稲荷' in pg.inner_text('#map-note'), 'ひらいていない 神社には 入れない（どうすれば ひらくか 出る）', pg.inner_text('#map-note'))
     pg.click('#pin-c1'); it = sg(pg, 'intro()')
@@ -340,12 +358,12 @@ with sync_playwright() as p:
     ok(sg(pg, 'screen()') == 'map' and pg.locator('.stop.gold #pin-c1').count() == 1 and pg.inner_text('.stop.gold .stop-no') == '金' and '金の しるし' in pg.inner_text('#pin-c1 .pin-gold') and '金の しるし 1 / 6' in pg.inner_text('#part-p1 .stop.goal'), '地図：1つ目に 金の しるし（番号が「金」・ふだに「★ 金の しるし」・ゴールに 1 / 6）')
     pg.screenshot(path=str(SHOTS / 'map_gold.png'))
     pg.click('#pin-c3'); ok(sg(pg, 'screen()') == 'map', '3つ目は まだ（順番は とばせない）')
-    pg.click('#btn-map-book'); ok(sg(pg, 'screen()') == 'book' and pg.locator('#book .tcard').count() == NCH and pg.locator('#book .tcard.none').count() == NCH - 1 and pg.locator('#book .book-part').count() == 2 and 'はんぶん技' in pg.inner_text('#card-c1') and '底辺 × 高さ ÷ 2' in pg.inner_text('#card-c1') and 'すべらせ技' not in pg.inner_text('#book'), 'カード帳：もらった カードは 技の 名前と 決まりが 見返せる・まだの 技は「？？？」')
+    pg.click('#btn-map-book'); ok(sg(pg, 'screen()') == 'book' and pg.locator('#book .tcard').count() == NCH and pg.locator('#book .tcard.none').count() == NCH - 1 and pg.locator('#book .book-part').count() == 3 and 'はんぶん技' in pg.inner_text('#card-c1') and '底辺 × 高さ ÷ 2' in pg.inner_text('#card-c1') and 'すべらせ技' not in pg.inner_text('#book'), 'カード帳：もらった カードは 技の 名前と 決まりが 見返せる・まだの 技は「？？？」')
     ok(pg.locator('#card-c1.gold').count() == 1 and '全問クリア' in pg.inner_text('#card-c1 .gold-mark') and pg.locator('#book .tcard.gold').count() == 1, 'カード帳：金の しるし（全問クリア）が わかる')
     ok(pg.evaluate(INK.replace("document.getElementById('%s')", "document.querySelector('#card-c1 canvas')")) > 300, 'カードに 図が かいてある')
     pg.screenshot(path=str(SHOTS / 'book.png'))
     pg.reload(); pg.wait_for_timeout(300)
-    ok('カード 1 / %d' % NCH in pg.inner_text('#start-sub') and '★ 9 / %d' % TOT in pg.inner_text('#start-sub'), 'とじて 開いても 記録が のこる（カード 1 / 12・★ 9）', pg.inner_text('#start-sub'))
+    ok('カード 1 / %d' % NCH in pg.inner_text('#start-sub') and '★ 9 / %d' % TOT in pg.inner_text('#start-sub'), 'とじて 開いても 記録が のこる（カード 1 / 18・★ 9）', pg.inner_text('#start-sub'))
     keys = pg.evaluate('Object.keys(localStorage)'); ok(keys and all(k.startswith('sangaku-meguri.') for k in keys), '記録の キーは sangaku-meguri. で はじまる', keys)
     pg.click('#btn-start'); ok(pg.locator('.stop.gold #pin-c1').count() == 1 and pg.locator('.pin.locked').count() == NCH - 2, '読みこみ後も 金の しるし・ひらいた 神社は そのまま')
     pg.click('#btn-map-book'); ok(pg.locator('#card-c1.gold').count() == 1, '読みこみ後も カード帳に 金の しるし'); pg.click('#btn-book-back')
@@ -365,13 +383,20 @@ with sync_playwright() as p:
         ok(len(sg(pg, 'save()')['cards']) == k - 1 and pg.locator('.pin.locked').count() == NCH - k, '第2部 %s 初級だけ → まだ カードなし' % c)
         solve(pg, c + 'b'); sg(pg, "show('map')")
         ok(len(sg(pg, 'save()')['cards']) == k and pg.locator('.pin.locked').count() == max(0, NCH - k - 1), '第2部 %s 初級＋中級 → カード %d まい・次が ひらく' % (c, k))
-    ok(pg.locator('#part-p2 .stop.goal.done').count() == 1 and '金の しるし 0 / 6' in pg.inner_text('#part-p2 .stop.goal') and pg.locator('.part.soon').count() == 1, '第2部も カード 6まいで ゴール（第3部は じゅんび中の まま）')
+    ok(pg.locator('#part-p2 .stop.goal.done').count() == 1 and '金の しるし 0 / 6' in pg.inner_text('#part-p2 .stop.goal') and pg.locator('#pin-c13.locked').count() == 0 and pg.locator('.stop.now #pin-c13').count() == 1, '第2部の カードを ぜんぶ とると 第2部 ゴール → 第3部の 道（とんび神社）が ひらく')
+    for k, c in enumerate(CHS3, start=13):
+        solve(pg, c + 'p'); solve(pg, c + 'a'); sg(pg, "show('map')")
+        ok(len(sg(pg, 'save()')['cards']) == k - 1 and pg.locator('.pin.locked').count() == NCH - k, '第3部 %s 初級だけ → まだ カードなし' % c)
+        solve(pg, c + 'b'); sg(pg, "show('map')")
+        ok(len(sg(pg, 'save()')['cards']) == k and pg.locator('.pin.locked').count() == max(0, NCH - k - 1), '第3部 %s 初級＋中級 → カード %d まい・次が ひらく' % (c, k))
+    ok(pg.locator('#part-p3 .stop.goal.done').count() == 1 and pg.locator('#final-goal.done').count() == 1 and 'ぜんぶの 道を めぐった！' in pg.inner_text('#final-goal') and '金の しるし 1 / 18' in pg.inner_text('#final-goal'), 'カード 18まいで さいごの ゴール「ぜんぶの 道を めぐった！」', pg.inner_text('#final-goal'))
+    pg.locator('#final-goal').scroll_into_view_if_needed(); pg.wait_for_timeout(150); pg.screenshot(path=str(SHOTS / 'map_part3_goal.png'))
     solve(pg, 'c5c'); ok(pg.is_hidden('#card-get'), 'ちょうせんが のこっている 神社は、上級を といても まだ 金では ない')
     solve(pg, 'c5d'); ok(pg.is_visible('#card-get') and pg.locator('#card-get .tcard.gold').count() == 1, 'ちょうせんまで とくと 金の しるし（うさぎ明神）')
     for pid in MAINS:
         if not sg(pg, 'save()')['stars'].get(pid): solve(pg, pid)
     sg(pg, "show('map')")
-    sv = sg(pg, 'save()'); ok(len(sv['cards']) == NCH and sum(sv['stars'].values()) == TOT and pg.locator('.stop.gold').count() == NCH and '金の しるし 6 / 6' in pg.inner_text('#part-p1 .stop.goal') and '金の しるし 6 / 6' in pg.inner_text('#part-p2 .stop.goal'), 'ぜんぶ とくと カード 12まい・★ %d・金の しるし 12' % TOT, sv)
+    sv = sg(pg, 'save()'); ok(len(sv['cards']) == NCH and sum(sv['stars'].values()) == TOT and pg.locator('.stop.gold').count() == NCH and '金の しるし 6 / 6' in pg.inner_text('#part-p1 .stop.goal') and '金の しるし 6 / 6' in pg.inner_text('#part-p3 .stop.goal') and '金の しるし 18 / 18' in pg.inner_text('#final-goal'), 'ぜんぶ とくと カード 18まい・★ %d・金の しるし 18' % TOT, sv)
     pg.locator('#part-p1 .stop.goal').scroll_into_view_if_needed(); pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'map_goal.png'))
     ok(not errs, 'エラー 0', errs); ctx.close()
 
@@ -427,7 +452,7 @@ with sync_playwright() as p:
     P1DONE = '{"v":2,"stars":{' + ','.join('"%s":3' % i for i in MAINS if ch_of(i) in CHS1) + '},"prac":{},"seen":{"c1":true,"c2":true,"c3":true,"c4":true,"c5":true,"c6":true},"cards":{' + ','.join('"%s":"2026-12-20"' % c for c in CHS1) + '}}'
     ctx, pg, errs = open_page(b, save=P1DONE)
     ok('カード 6 / %d' % NCH in pg.inner_text('#start-sub') and '★ 60 / %d' % TOT in pg.inner_text('#start-sub'), '第2部が できる 前の 記録（第1部を ぜんぶ クリア）は そのまま 使える（カード 6・★ 60）', pg.inner_text('#start-sub'))
-    pg.click('#btn-start'); ok(pg.locator('#part-p1 .stop.gold').count() == 6 and pg.locator('#pin-c7.locked').count() == 0 and pg.locator('.pin.locked').count() == 5 and pg.locator('.stop.now #pin-c7').count() == 1 and not errs, 'その 記録で 開くと 第2部の 1つ目（りす神社）が ひらいていて、キュッポが そこに いる', errs)
+    pg.click('#btn-start'); ok(pg.locator('#part-p1 .stop.gold').count() == 6 and pg.locator('#pin-c7.locked').count() == 0 and pg.locator('.pin.locked').count() == NCH - 7 and pg.locator('.stop.now #pin-c7').count() == 1 and not errs, 'その 記録で 開くと 第2部の 1つ目（りす神社）が ひらいていて、キュッポが そこに いる', errs)
     ctx.close()
 
     print('[10] 今日の算額：同じ 日付なら 同じ 問題')
@@ -436,8 +461,8 @@ with sync_playwright() as p:
     ctx2, pg2, errs2 = open_page(b, w=1280, h=800, mobile=False)
     a2 = pg2.evaluate("SangakuData.dailyIndex('2026-12-23')"); ctx2.close()
     ok(a[0] == a[1] == a2 and 0 <= a[0] < len(MAINS), '同じ 日付 → 同じ 問題（べつの 端末でも）', (a, a2))
-    days = pg.evaluate("Array.from({length:400},(_,i)=>{const d=new Date(2026,11,23+i);return SangakuData.dailyIndex(SangakuData.dateStr(d))})")
-    ok(len(set(days)) == len(MAINS) and sum(1 for i in range(1, 400) if days[i] == days[i - 1]) < 30, '日が かわると 問題も かわる（400日で 本番 %d問 ぜんぶ 出る）' % len(MAINS), sorted(set(days)))
+    days = pg.evaluate("Array.from({length:700},(_,i)=>{const d=new Date(2026,11,23+i);return SangakuData.dailyIndex(SangakuData.dateStr(d))})")
+    ok(len(set(days)) == len(MAINS) and sum(1 for i in range(1, 700) if days[i] == days[i - 1]) < 40, '日が かわると 問題も かわる（700日で 本番 %d問 ぜんぶ 出る）' % len(MAINS), sorted(set(days)))
     want = sg(pg, 'daily()'); ok(want == MAINS[pg.evaluate('SangakuData.dailyIndex(SangakuData.dateStr(new Date()))')], '今日の 問題 ＝ 今日の 日付から 決まる 本番の 1問')
     pg.click('#btn-daily'); ok(sg(pg, 'screen()') == 'play' and sg(pg, 'problem()') == want and '今日の算額' in pg.inner_text('#p-shrine') and '技' in pg.inner_text('#p-shrine'), 'タイトルの「今日の算額」→ その 問題（どの 技の 問題かも 出る）')
     type_answer(pg, ans_text(pg, want)); pg.click('#btn-ok'); pg.wait_for_selector('#clear:not([hidden])')
@@ -475,8 +500,17 @@ with sync_playwright() as p:
         need = 120 if h < 600 else 200
         ok(not bad and sw <= w, tag + ' %d問（ヒントなし／3つ 見た）：問い・図・札・ボタン・数字キーが 重ならない・はみ出さない・横スクロールなし' % len(IDS), bad[:6])
         ok(figmin >= need, tag + ' 図の 高さが いつも %dpx 以上（いちばん 小さくて %dpx）' % (need, figmin), figmin)
-        kb = pg.evaluate("[...document.querySelectorAll('.key')].map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]})")
-        ok(len(kb) == 12 and all(k[0] >= 44 and k[1] >= 38 for k in kb), tag + ' 数字キー 12こ が 押しやすい 大きさ', kb[:2])
+        KB = "[...document.querySelectorAll('.key')].map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,e.getAttribute('data-k')]}).filter(k=>k[0]>0)"
+        sg(pg, "open('c1a')"); kb = pg.evaluate(KB)
+        ok(len(kb) == 12 and all(k[0] >= 44 and k[1] >= 38 for k in kb) and '√' not in [k[2] for k in kb], tag + ' 数字キー 12こ が 押しやすい 大きさ（第1部・第2部に √ キーは 出ない）', kb[:2])
+        rbad = []
+        for pid in [i for i in IDS if ch_of(i) in CHS3]:
+            sg(pg, "open('%s')" % pid); pg.keyboard.type('12r3/5'); pg.wait_for_timeout(40)
+            kb = pg.evaluate(KB); r = rects(pg, ['#ans-box', '#btn-del2', '#btn-ok', '#ans-view'])
+            if not (len(kb) == 12 and all(k[0] >= 44 and k[1] >= 38 for k in kb) and '√' in [k[2] for k in kb] and 'del' not in [k[2] for k in kb]): rbad.append((pid, 'キー', kb))
+            if any(x is None for x in r) or overlap(r[0], r[1]) or overlap(r[1], r[2]) or r[1][2] - r[1][0] < 44 or r[1][3] - r[1][1] < 38 or r[3][0] < r[0][0] - 0.5 or r[3][2] > r[0][2] + 0.5: rbad.append((pid, '答えの 行', r))
+            if pg.evaluate("(()=>{const b=document.getElementById('ans-view');return b.scrollWidth>b.clientWidth+1})()"): rbad.append((pid, '入力が はみ出す'))
+        ok(not rbad, tag + ' 第3部：√ キーつきの 数字キー 12こ＋答えの 横の「けす」。「12√3/5」と 入れても はみ出さない', rbad[:4])
         if (w, h) == (1280, 800):
             sg(pg, "open('c3c')"); drag(pg, 'P', 60, 0); pg.wait_for_timeout(200); pg.screenshot(path=str(SHOTS / 'pc_problem.png'))
             sg(pg, "open('c12a')"); pg.wait_for_timeout(200); pg.screenshot(path=str(SHOTS / 'pc_problem_part2.png'))
@@ -503,6 +537,7 @@ with sync_playwright() as p:
                 if k < n - 1: pg.click('#intro-step')
             if (w, h) == (1280, 800) and c == 'c5': pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'pc_intro.png'))
             if (w, h) == (360, 780) and c == 'c8': pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'intro_part2.png'))
+            if (w, h) == (360, 780) and c == 'c13': pg.wait_for_timeout(100); pg.screenshot(path=str(SHOTS / 'intro_part3.png'))
             pg.locator('#intro-skip').scroll_into_view_if_needed(); pg.click('#intro-skip')
         ok(not ibad, tag + ' お手本アニメ（6つ・ぜんぶの コマ）：図・札・字幕・ボタンが 重ならない・はみ出さない', ibad[:5])
         for scr in ('title', 'map', 'book'):
@@ -511,10 +546,10 @@ with sync_playwright() as p:
             cut = pg.evaluate("[...document.querySelectorAll('#scr-%s button, #scr-%s h1, #scr-%s h2, #scr-%s .tcard, #scr-%s .part')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<-0.5||r.right>innerWidth+0.5||(e.tagName==='BUTTON'&&e.scrollWidth>e.clientWidth+1))}).map(e=>e.id||e.textContent)" % ((scr,) * 5))
             ok(sw <= w and not cut, tag + ' %s：横に はみ出さない' % scr, (sw, cut))
             if scr == 'map':
-                pins = rects(pg, ['#pin-' + c for c in CHS1] + ['#part-p1 .stop.goal'] + ['#pin-' + c for c in CHS2] + ['#part-p2 .stop.goal', '#part-p3'])
-                ok(all(not overlap(pins[i], pins[j]) for i in range(len(pins)) for j in range(i + 1, len(pins))) and all(pins[i][3] <= pins[i + 1][1] + 0.5 for i in range(len(pins) - 1)), tag + ' 道のり：第1部 6つ → ゴール → 第2部 6つ → ゴール → 第3部 が 上から 順に ならぶ（重ならない）', pins)
+                pins = rects(pg, ['#pin-' + c for c in CHS1] + ['#part-p1 .stop.goal'] + ['#pin-' + c for c in CHS2] + ['#part-p2 .stop.goal'] + ['#pin-' + c for c in CHS3] + ['#part-p3 .stop.goal', '#final-goal'])
+                ok(all(not overlap(pins[i], pins[j]) for i in range(len(pins)) for j in range(i + 1, len(pins))) and all(pins[i][3] <= pins[i + 1][1] + 0.5 for i in range(len(pins) - 1)), tag + ' 道のり：第1部 → 第2部 → 第3部（6つずつ・ゴールつき）→ さいごの ゴール が 上から 順に ならぶ（重ならない）', pins)
                 if (w, h) == (1280, 800): pg.screenshot(path=str(SHOTS / 'pc_map.png'))
-        for c in ('c1', 'c5', 'c11'):
+        for c in ('c1', 'c5', 'c11', 'c17'):
             sg(pg, "openShrine('%s')" % c); pg.wait_for_timeout(60)
             em = pg.evaluate("[...document.querySelectorAll('.ema')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})")
             ok(pg.evaluate('document.documentElement.scrollWidth') <= w and all(not overlap(em[i], em[j]) for i in range(len(em)) for j in range(i + 1, len(em))) and all(e[0] >= 0 and e[2] <= w for e in em), tag + ' 神社 %s：絵馬 %d まいが 重ならない' % (c, len(em)), em)
@@ -529,10 +564,10 @@ with sync_playwright() as p:
     au = lambda pg: pg.evaluate('window.__audio')
     ctx, pg, errs = open_page(b, audio=True, save=ALL_SEEN)
     info = pg.evaluate('SangakuSound.info()')
-    ok(sorted(info['tracks']) == ['intro', 'intro2', 'map', 'map2', 'think', 'think2'] and all(55 <= t['len'] <= 65 and t['notes'] >= 40 for t in info['tracks'].values()), '曲は 6つ（道のり・問題・お手本 × 第1部／第2部）。どれも 約1分で ループ', info['tracks'])
+    ok(sorted(info['tracks']) == ['intro', 'intro2', 'intro3', 'map', 'map2', 'map3', 'think', 'think2', 'think3'] and all(55 <= t['len'] <= 65 and t['notes'] >= 40 for t in info['tracks'].values()), '曲は 9つ（道のり・問題・お手本 × 第1部／第2部／第3部）。どれも 約1分で ループ', info['tracks'])
     ok(0.5 <= info['fade'] <= 1 and info['maxMusic'] <= 32 and info['maxSfx'] <= 12, '切りかえは 0.5〜1秒の クロスフェード・同時に 鳴る 数に 上限', info)
     ok(info['tracks']['think']['vol'] < info['tracks']['map']['vol'] and info['tracks']['think']['notes'] < info['tracks']['map']['notes'] < info['tracks']['intro']['notes'], '問題の 曲は 音が 少なく 小さい（考える じゃまを しない）')
-    ok(info['tracks']['map2']['notes'] != info['tracks']['map']['notes'] and info['tracks']['think2']['notes'] != info['tracks']['think']['notes'], '第2部の 曲は 第1部と ちがう（楽器・調を かえた）')
+    ok(info['tracks']['map2']['notes'] != info['tracks']['map']['notes'] and info['tracks']['think2']['notes'] != info['tracks']['think']['notes'] and len(set(info['tracks'][k]['notes'] for k in ('map', 'map2', 'map3'))) == 3 and len(set(info['tracks'][k]['notes'] for k in ('think', 'think2', 'think3'))) == 3 and len(set(info['tracks'][k]['notes'] for k in ('intro', 'intro2', 'intro3'))) == 3, '第2部・第3部の 曲は それぞれ ちがう（楽器・調を かえた）')
     need = ['grab', 'release', 'fixed', 'line', 'erase', 'key', 'del', 'submit', 'wrong', 'hint', 'step', 'unlock', 'nav', 'btn']
     ok(all(n in info['sfx'] for n in need) and sorted(info['jingles']) == ['card', 'correct', 'gold'], '効果音 %d しゅるい・ジングル 3つ（正解・カード・金の しるし）' % len(info['sfx']), info['sfx'])
     # 本物の 音の 計算（音は 出さない）：無音でも 音割れでも ないこと
@@ -544,10 +579,10 @@ with sync_playwright() as p:
     if rr_['t']['map'] is None: print('      （OfflineAudioContext が ないので 音の 計算は とばす）')
     else:
         bad = [(k, v) for grp in rr_.values() for k, v in grp.items() if v.get('err') or v['bad'] or not (0.004 < v['peak'] < 0.98)]
-        ok(not bad, '曲 6・ジングル 3・効果音 %d を 本物の WebAudio で 計算：無音・音割れ・エラーなし' % len(rr_['s']), bad)
+        ok(not bad, '曲 9・ジングル 3・効果音 %d を 本物の WebAudio で 計算：無音・音割れ・エラーなし' % len(rr_['s']), bad)
         print('      曲の 大きさ（peak / rms）：' + '　'.join('%s %.2f/%.3f' % (k, v['peak'], v['rms']) for k, v in rr_['t'].items()))
         print('      ジングル：' + '　'.join('%s %.2f（%.1f秒）' % (k, v['peak'], v['soundSec']) for k, v in rr_['j'].items()))
-        ok(rr_['t']['think']['rms'] < rr_['t']['map']['rms'] and rr_['t']['think']['rms'] < rr_['t']['intro']['rms'], '問題の 曲は ほかの 曲より 小さい（計算した 音量で）', rr_['t'])
+        ok(all(rr_['t']['think' + v]['rms'] < rr_['t']['map' + v]['rms'] and rr_['t']['think' + v]['rms'] < rr_['t']['intro' + v]['rms'] for v in ('', '2', '3')), '問題の 曲は ほかの 曲より 小さい（計算した 音量で・どの 部でも）', rr_['t'])
         ok(all(v['soundSec'] < 1.3 for v in rr_['s'].values()) and sum(1 for v in rr_['s'].values() if v['soundSec'] < 0.3) >= 10 and rr_['j']['correct']['soundSec'] < rr_['j']['card']['soundSec'] < rr_['j']['gold']['soundSec'] < 4.2, '効果音は みじかい（どれも 1.3秒 未満・ほとんどは 0.3秒 未満）・ジングルは 正解 ＜ カード ＜ 金の しるし の 順に 長い', {k: v['soundSec'] for k, v in list(rr_['s'].items()) + list(rr_['j'].items())})
         ok(max(v['peak'] for v in rr_['s'].values()) <= max(v['peak'] for v in rr_['j'].values()) + 0.05, '効果音は ジングルより 大きく ない')
     pg.wait_for_timeout(500); d = snd(pg); a0 = au(pg)
@@ -580,6 +615,9 @@ with sync_playwright() as p:
     sg(pg, "openShrine('c7')"); scene_is('map2', '第2部の 神社（曲が かわる）')
     sg(pg, "openIntro('c7')"); scene_is('intro2', '第2部の お手本'); pg.click('#intro-skip'); scene_is('map2', 'お手本を とじる')
     sg(pg, "open('c7a')"); scene_is('think2', '第2部の 問題')
+    sg(pg, "openShrine('c13')"); scene_is('map3', '第3部の 神社（また 曲が かわる）')
+    sg(pg, "openIntro('c13')"); scene_is('intro3', '第3部の お手本'); pg.click('#intro-skip')
+    sg(pg, "open('c13a')"); scene_is('think3', '第3部の 問題')
     sg(pg, "show('title')"); scene_is('map', 'タイトル')
     # タブが 見えない 間は 止める
     pg.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}); document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(200); d = snd(pg); a3 = au(pg)
@@ -614,6 +652,46 @@ with sync_playwright() as p:
     ctx.add_init_script("delete window.AudioContext; delete window.webkitAudioContext; window.AudioContext = undefined; window.webkitAudioContext = undefined;" + seed_js(ALL_SEEN))
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(BASE); pg.wait_for_timeout(300)
     pg.click('#btn-start'); solve(pg, 'c1a'); ok(not errs and not snd(pg)['supported'] and sg(pg, 'save()')['stars'].get('c1a') == 3, '音が 使えない ブラウザでも ふつうに 遊べる', errs); ctx.close()
+
+    print('[14] √ の 入力（第3部）：正しい 形・同じ 値の べつの 書き方・まちがい')
+    ctx, pg, errs = open_page(b, save=ALL_SEEN)
+    def same(text, ans): return pg.evaluate("([t,a])=>{const x=SangakuGeo.parseAnswer(t,true);return x?SangakuGeo.sameAnswer(x,a):null}", [text, ans])
+    TABLE = [  # 入力, 答え [p,q,r], 正解か（None ＝ 形が だめ）
+        ('3√2', [3, 1, 2], True), ('√18', [3, 1, 2], True), ('6/√2', [3, 1, 2], True), ('6√2/2', [3, 1, 2], True), ('12/√8', [3, 1, 2], True), ('2√3', [3, 1, 2], False), ('3√3', [3, 1, 2], False), ('3', [3, 1, 2], False), ('18', [3, 1, 2], False), ('√2', [3, 1, 2], False), ('3/√2', [3, 1, 2], False),
+        ('√3/2', [1, 2, 3], True), ('√12/4', [1, 2, 3], True), ('3/√12', [1, 2, 3], True), ('2√3/4', [1, 2, 3], True), ('√3', [1, 2, 3], False), ('3/2', [1, 2, 3], False), ('2/√3', [1, 2, 3], False), ('√3/3', [1, 2, 3], False),
+        ('2√2', [2, 1, 2], True), ('√8', [2, 1, 2], True), ('4/√2', [2, 1, 2], True), ('√4', [2, 1, 1], True), ('2', [2, 1, 1], True), ('√4', [2, 1, 2], False),
+        ('1/√2', [1, 2, 2], True), ('√2/2', [1, 2, 2], True), ('√8/4', [1, 2, 2], True), ('2/√2', [1, 2, 2], False),
+        ('12/√3', [4, 1, 3], True), ('√48', [4, 1, 3], True), ('8√3/2', [4, 1, 3], True), ('9/4', [9, 4, 1], True), ('18/8', [9, 4, 1], True), ('√81/4', [9, 4, 1], True), ('9/√16', [9, 4, 1], True),
+        ('√', None, None), ('3√', None, None), ('√/2', None, None), ('3/', None, None), ('/3', None, None), ('3//2', None, None), ('3√2√3', None, None), ('5/0', None, None), ('5/√0', None, None), ('', None, None), ('√-2', None, None), ('3.5', None, None), ('1+√5', None, None)]
+    bad = [(t, a, w_, same(t, a or [1, 1, 1])) for (t, a, w_) in TABLE if same(t, a or [1, 1, 1]) != w_]
+    ok(not bad, '同じ 値の 判定：%d とおり（√18＝3√2＝6/√2、√12/4＝√3/2、1/√2＝√2/2 … は 正解。2√3・3/√2 などは ちがう。形が だめな ものは うけつけない）' % len(TABLE), bad)
+    canon = pg.evaluate("['√18','6/√2','√12/4','1/√2','12/√3','18/8','√4','√81/4'].map(t=>SangakuGeo.ansText(SangakuGeo.parseAnswer(t,true)))")
+    ok(canon == ['3√2', '3√2', '√3/2', '√2/2', '4√3', '9/4', '2', '9/4'], 'すっきりした 書き方に 直せる（√18 → 3√2、6/√2 → 3√2、1/√2 → √2/2 …）', canon)
+    ok(pg.evaluate("SangakuGeo.parseAnswer('√8', false)") is None and pg.evaluate("SangakuGeo.sameAnswer(SangakuGeo.parseAnswer('96/10', false), [48, 5])"), '第1部・第2部の 入力は そのまま（√ は うけつけない・分数は 約分前も 正解）')
+    sg(pg, "open('c1a')"); ok(pg.is_hidden('.key[data-k="√"]') and pg.is_visible('.key[data-k="del"]') and pg.is_hidden('#btn-del2'), '第1部の 問題：√ キーは 出ない（キーの ならびは 前の まま）')
+    pg.keyboard.type('2r0'); ok(sg(pg, 'input()') == '20', '第1部では キーボードからも √ は 入らない', sg(pg, 'input()'))
+    sg(pg, "open('c13a')")
+    ok(pg.is_visible('.key[data-k="√"]') and pg.is_hidden('.key[data-k="del"]') and pg.is_visible('#btn-del2') and 'root' in pg.get_attribute('#scr-play', 'class'), '第3部の 問題：数字キーに「√」・「けす」は 答えの 横')
+    type_answer(pg, '4√2'); ok(sg(pg, 'input()') == '4√2' and pg.locator('#ans-view .rad').count() == 1 and pg.inner_text('#ans-view .rad') == '2' and pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#ans-view .rad')).borderTopWidth)") >= 2, '「4√2」と 入れられる・√ の 上に 線が つく（数式らしく）', pg.inner_html('#ans-view'))
+    pg.wait_for_timeout(150); pg.screenshot(path=str(SHOTS / 'problem_root.png'))
+    pg.click('#btn-del2'); pg.click('#btn-del2'); ok(sg(pg, 'input()') == '4', '答えの 横の「けす」で 1文字ずつ けせる')
+    type_answer(pg, '√√'); ok(sg(pg, 'input()') == '4√', '√ は つづけて 2つ 入らない'); pg.click('.key[data-k="/"]'); ok(sg(pg, 'input()') == '4√', '√ の すぐ あとに「／」は 入らない')
+    pg.click('#btn-ok'); ok(not sg(pg, 'done()') and '√' in pg.inner_text('#fig-msg'), '「4√」の ような とちゅうの 形は 答えに ならない（入れ方を 出す）', pg.inner_text('#fig-msg'))
+    type_answer(pg, '4√3'); pg.click('#btn-ok'); ok(not sg(pg, 'done()') and sg(pg, 'save()')['stars'] == {}, 'まちがい（4√3）は 正解に ならない')
+    type_answer(pg, '√32'); pg.click('#btn-ok'); pg.wait_for_selector('#clear:not([hidden])')
+    ok(sg(pg, 'save()')['stars'].get('c13a') == 3 and pg.is_visible('#same-as') and '4√2 とも 書けるよ' in pg.inner_text('#same-as').replace('\n', '') and '√32 も 正解' in pg.inner_text('#same-as').replace('\n', ''), '同じ 値の べつの 書き方（√32）も 正解。正解の ときに「4√2 とも 書けるよ」と 一言', pg.inner_text('#clear-ans'))
+    ok(pg.locator('#clear-ans .rad').count() >= 2, '正解の 画面でも √ の 上に 線')
+    pg.wait_for_timeout(700); pg.screenshot(path=str(SHOTS / 'clear_root.png'))
+    solve(pg, 'c13a'); ok(pg.locator('#same-as').count() == 0 and '4√2' in pg.inner_text('#clear-ans').replace('\n', ''), 'すっきりした 形（4√2）で 入れた ときは 一言は 出ない')
+    for pid, typed, canon_ in (('c14b', '1/√2', '√2/2'), ('c13c', '12/√3', '4√3'), ('c16c', '6/√3', '2√3'), ('c16b', '6/√2', '3√2'), ('c18a', '9/√3', '3√3'), ('c17a', '√7', None), ('c14a', '3/6', '1/2'), ('c17c', '60', None)):
+        solve(pg, pid, text=typed)
+        note = pg.inner_text('#same-as').replace('\n', '') if pg.locator('#same-as').count() else ''
+        ok(sg(pg, 'save()')['stars'].get(pid) == 3 and ((canon_ + ' とも 書けるよ') in note if canon_ else note == ''), '%s：「%s」で 正解%s' % (pid, typed, '（%s とも 書けるよ）' % canon_ if canon_ else ''), note)
+    solve(pg, 'c3c', text='96/10'); ok('48/5 とも 書けるよ' in pg.inner_text('#same-as').replace('\n', ''), '第1部でも 約分前（96/10）なら「48/5 とも 書けるよ」', pg.inner_text('#clear-ans'))
+    sg(pg, "open('c15b')"); pg.keyboard.type('6r3'); ok(sg(pg, 'input()') == '6√3', 'PC：R キーで √'); pg.keyboard.press('Enter'); pg.wait_for_selector('#clear:not([hidden])'); ok(sg(pg, 'done()'), 'キーボードだけで √ の 答えを 入れて 正解')
+    sg(pg, "open('c13b')"); pg.click('#btn-hint'); pg.click('#btn-hint'); pg.click('#btn-hint'); ok(pg.locator('#hint-text .rad').count() >= 1 and pg.locator('#p-text .rad').count() == 0, 'ヒントの 文の √ にも 上の 線', pg.inner_html('#hint-text'))
+    pg.reload(); pg.wait_for_timeout(300); sv = sg(pg, 'save()'); ok(sv['stars'].get('c13a') == 3 and sv['stars'].get('c14b') == 3 and sv['stars'].get('c3c') == 3, '√ の 問題の 記録も 同じ 形で のこる（第1部・第2部の 記録と いっしょ）', sv['stars'])
+    ok(not errs, '√ の 入力：エラー 0', errs); ctx.close()
 
     print('[12] 遊び方・タイトル（説明）')
     ctx, pg, errs = open_page(b, seen=False, reduce=False)

@@ -8,7 +8,7 @@ function extent(g, ext) {
   return ext;
 }
 for (const p of D.problems) {
-  const want = p.ans[0] / p.ans[1];
+  const want = G.ansValue(p.ans);
   let worst = 0, ext = [1e9, 1e9, -1e9, -1e9];
   const s = D.newState(p), names = Object.keys(p.handles), g0 = p.build(D.newState(p));
   for (let k = 0; k < 400; k++) {
@@ -24,7 +24,7 @@ for (const p of D.problems) {
   if (!(worst < 1e-6)) bad++;
   if (out) bad++;
   if (p.movable && !p.watch.some(w => w.same)) { bad++; console.log('NG no watch', p.id); }
-  console.log(p.id, p.level, p.movable ? '動く' : '固定', 'ans', p.ans.join('/'), 'err', worst.toExponential(1), worst < 1e-6 ? 'OK' : 'NG', 'extent', ext.map(x => x.toFixed(1)).join(','), out ? 'OUT of view ' + v : '');
+  console.log(p.id, p.level, p.movable ? '動く' : '固定', 'ans', G.ansText(p.ans), 'err', worst.toExponential(1), worst < 1e-6 ? 'OK' : 'NG', 'extent', ext.map(x => x.toFixed(1)).join(','), out ? 'OUT of view ' + v : '');
 }
 for (const id in D.intro) {
   const it = D.intro[id]; let ext = [1e9, 1e9, -1e9, -1e9], T = 0;

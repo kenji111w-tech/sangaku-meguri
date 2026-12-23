@@ -47,6 +47,8 @@
     return i === 0 ? pracDone(p.chapter) : solved(ms[i - 1].id);
   }
   function starText(n, max) { var s = ''; for (var i = 0; i < (max || 3); i++) s += i < n ? '★' : '<i>★</i>'; return s; }
+  /* √ の あとの 数字に 上の 線を つける（数式らしく） */
+  function mathHTML(t) { return esc(t).replace(/√(\d+)/g, '<span class="sq">√<span class="rad">$1</span></span>'); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   D.chapters.forEach(function (c) { if (!hasCard(c) && cardReady(c)) { save.cards[c.id] = D.dateStr(new Date()); persist(); } });   // 前の きまり（ぜんぶ とく）の ころの 記録にも カードを わたす
@@ -64,7 +66,7 @@
     if (!got) return '<div class="tcard none"' + idAttr + '><div class="tcard-art q">？</div><div class="tcard-body"><small>' + c.name + '</small><b>？？？技</b><span>' + c.name + 'の 初級と 中級を とくと もらえる</span></div></div>';
     var gold = isGold(c);
     return '<div class="tcard' + (gold ? ' gold' : '') + '"' + idAttr + ' style="--tc:' + c.color + '"><div class="tcard-art"><canvas data-ch="' + c.id + '" width="10" height="10"></canvas><i>印</i></div>' +
-      '<div class="tcard-body"><small>' + c.name + '</small><b>' + c.tech + '</b><span>' + esc(c.rule) + '</span>' +
+      '<div class="tcard-body"><small>' + c.name + '</small><b>' + c.tech + '</b><span>' + mathHTML(c.rule) + '</span>' +
       (gold ? '<em class="gold-mark">★ 金の しるし（全問クリア）</em>' : '<em class="gold-todo">のこりの 本番も とくと 金の しるし（' + chSolved(c) + ' / ' + D.mainsOf(c.id).length + ' 問）</em>') + '</div></div>';
   }
   function introState(it, sc, u) { var b = sc.b || sc.a, s = {}; for (var k in sc.a) s[k] = sc.a[k] + (b[k] - sc.a[k]) * u; return s; }
@@ -79,7 +81,7 @@
   }
 
   /* ---------- 曲の 場面：タイトル・道のり・神社＝map／問題＝think／お手本＝intro（第2部は 2 つき） ---------- */
-  function partNo(c) { return c && c.part !== D.parts[0].id ? '2' : ''; }
+  function partNo(c) { var i = 0; if (c) D.parts.forEach(function (pt, k) { if (pt.id === c.part) i = k; }); return i ? String(i + 1) : ''; }
   function music() {
     var s = 'map';
     if (!$('intro').hidden && IN.ch) s = 'intro' + partNo(IN.ch);
@@ -151,6 +153,9 @@
       html += '<li class="stop goal' + (got === chs.length ? ' done' : '') + '"><span class="stop-no">★</span><div class="goal-box"><b>' + pt.name + ' ゴール</b><span>' +
         (got === chs.length ? 'カードが ' + chs.length + 'まい そろった！ ' + pt.title + '、めんきょ かいでん。' : 'カードを ' + chs.length + 'まい あつめると「' + pt.title + '」めんきょ かいでん。') + ' 金の しるし ' + chs.filter(isGold).length + ' / ' + chs.length + '</span></div></li></ol></div>';
     });
+    var all = D.chapters.every(hasCard), golds = goldCount();
+    html += '<div class="final' + (all ? ' done' : '') + '" id="final-goal"><b>' + (all ? 'ぜんぶの 道を めぐった！' : 'さいごの ゴール') + '</b><span>' +
+      (all ? '崩し方カード ' + D.chapters.length + 'まい、ぜんぶ そろった。キュッポは 算額めいじん！ 金の しるし ' + golds + ' / ' + D.chapters.length : 'ぜんぶの 神社で カードを もらうと「ぜんぶの 道を めぐった！」。いま ' + cardCount() + ' / ' + D.chapters.length + ' まい') + '</span></div>';
     $('road').innerHTML = html;
     D.chapters.forEach(function (c) { var b = $('pin-' + c.id); if (b) b.addEventListener('click', function () { tapShrine(c); }); });
   }
@@ -170,7 +175,7 @@
     $('shrine-stars').textContent = '★ ' + chStars(c) + ' / ' + ms.length * 3;
     $('shrine-art').innerHTML = toriiSVG(c.color);
     $('shrine-theme').textContent = c.tech;
-    $('shrine-lead').textContent = c.rule + '。';
+    $('shrine-lead').innerHTML = mathHTML(c.rule + '。');
     var grid = $('ema-grid'); grid.innerHTML = '';
     function tile(id, no, title, sub, cls, fn, label) {
       var b = document.createElement('button');
@@ -220,7 +225,8 @@
     var c = p.chapter;
     $('p-shrine').textContent = (src === 'daily' ? '今日の算額・' : '') + c.name + '（' + c.tech + '）';
     $('p-title').textContent = p.level + '　' + p.title;
-    $('p-text').textContent = p.q;
+    $('p-text').innerHTML = mathHTML(p.q);
+    $('scr-play').classList.toggle('root', !!p.root);
     $('p-move').textContent = (p.movable ? '● ' : '') + p.move;
     $('p-move').classList.toggle('fixed', !p.movable);
     $('ans-unit').textContent = p.unit || '';
@@ -283,12 +289,12 @@
         b.addEventListener('click', function () { hintTab = i; refreshTools(); });
         tabs.appendChild(b);
       })(i);
-      $('hint-text').textContent = (hintTab === 0 ? '光っている 線に 注目。' : hintTab === 1 ? '使う 技：' : '式：') + P.hints[hintTab];
+      $('hint-text').innerHTML = mathHTML((hintTab === 0 ? '光っている 線に 注目。' : hintTab === 1 ? '使う 技：' : '式：') + P.hints[hintTab]);
     }
     if (was !== box.hidden) resizeFig();
     dirty = true;
   }
-  function refreshInput() { $('ans-view').textContent = input; $('ans-box').classList.remove('bad'); }
+  function refreshInput() { $('ans-view').innerHTML = mathHTML(input); $('ans-box').classList.remove('bad'); }
   var msgT = 0;
   function msg(t, bad) {
     var m = $('fig-msg'); clearTimeout(msgT);
@@ -333,21 +339,22 @@
     if (done) return;
     if (clearOnKey) { input = ''; clearOnKey = false; }
     Snd.sfx(k === 'del' ? 'del' : 'key');
+    var parts = input.split('/'), side = parts[parts.length - 1], run = /(\d*)$/.exec(side)[1];
     if (k === 'del') input = input.slice(0, -1);
-    else if (k === '/') { if (input.length && input.indexOf('/') < 0 && input.length < 8) input += '/'; }
+    else if (k === '/') { if (input.length && input.indexOf('/') < 0 && input.length < 9 && !/√$/.test(input)) input += '/'; }
+    else if (k === '√') { if (P.root && side.indexOf('√') < 0 && input.length < 9) input += '√'; }      // √ は 分子・分母に 1つずつまで
     else if (/^\d$/.test(k)) {
-      var parts = input.split('/'), last = parts[parts.length - 1];
-      if (last === '0') input = input.slice(0, -1) + k;          // 0 の あとは 置きかえ（007 を 作らない）
-      else if (last.length < 4 && input.length < 9) input += k;
+      if (run === '0' && !/√0$/.test(side)) input = input.slice(0, -1) + k;          // 0 の あとは 置きかえ（007 を 作らない）
+      else if (run.length < 4 && input.length < 10) input += k;
     }
     refreshInput();
   }
   function submit() {
     if (done) return;
     Snd.sfx('submit');
-    var a = G.parseAnswer(input);
-    if (!a) { msg(input ? '分数は「9/4」のように 入れてね' : '数字キーで 答えを 入れてね', true); Snd.sfx(input ? 'wrong' : 'submit'); if (input) wrongShake(); return; }
-    if (G.sameFraction(a, P.ans)) correct();
+    var a = G.parseAnswer(input, P.root);
+    if (!a) { msg(input ? (P.root ? '「3√2」「√3/2」「9/4」の ように 入れてね' : '分数は「9/4」のように 入れてね') : '数字キーで 答えを 入れてね', true); Snd.sfx(input ? 'wrong' : 'submit'); if (input) wrongShake(); return; }
+    if (G.sameAnswer(a, P.ans)) correct();
     else {
       wrong++; Snd.sfx('wrong');
       if (practice) { hintTab = Math.min(2, wrong); refreshTools(); msg('おしい！ 下の ヒントを 見てみよう', true); }
@@ -357,7 +364,7 @@
   }
   function wrongShake() { var b = $('ans-box'); b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); clearOnKey = true; }
 
-  function ansText(p) { return (p.ans[1] === 1 ? String(p.ans[0]) : p.ans[0] + '/' + p.ans[1]) + (p.unit || ''); }
+  function ansText(p) { return G.ansText(p.ans) + (p.unit || ''); }
   function correct() {
     done = true; auxMode = false; sel = null;
     var c = P.chapter, stars = practice ? 0 : D.starsFor(hintsUsed), newCard = false, newGold = false, d = today(), wasGold = isGold(c);
@@ -395,14 +402,17 @@
     $('clear-title').textContent = practice ? 'できた！' : '正解！';
     $('clear-stars').innerHTML = practice ? '<span class="prac-tag">れんしゅう クリア</span>' : starText(stars);
     $('clear-stars').setAttribute('aria-label', practice ? 'れんしゅう クリア' : '★ ' + stars);
-    $('clear-ans').textContent = '答え ' + ansText(P) + (practice ? '（つぎは 本番の 初級）' : hintsUsed ? '（ヒント ' + hintsUsed + '回）' : '（ヒントなし）');
+    /* 同じ 値を べつの 書き方で 入れた とき（√8・6/√2・96/10 など）：正解に して、すっきりした 形を 一言 */
+    var typed = input, canon = G.ansText(P.ans), other = typed && typed !== canon;
+    $('clear-ans').innerHTML = mathHTML('答え ' + ansText(P) + (practice ? '（つぎは 本番の 初級）' : hintsUsed ? '（ヒント ' + hintsUsed + '回）' : '（ヒントなし）')) +
+      (other ? '<span class="same-as" id="same-as">' + mathHTML(typed + ' も 正解！ ' + canon + ' とも 書けるよ。') + '</span>' : '');
     var cg = $('card-get'); cg.hidden = !(newCard || newGold);
     if (newCard || newGold) cg.innerHTML = '<p>' + (newCard ? c.name + 'の 初級と 中級を といた！ 崩し方カードを もらったよ。' + (D.chapters[c.index + 1] ? '次の 神社も ひらいた。' : '') : '') + (newGold ? c.name + 'の 本番を ぜんぶ クリア！ カードに 金の しるしが ついた。' : '') + '</p>' + cardHTML(c, true);
     var ol = $('steps'); ol.innerHTML = '';
     P.steps.forEach(function (st, i) {
       var li = document.createElement('li'); li.setAttribute('data-n', i + 1);
       var cx = document.createElement('canvas'), p = document.createElement('p');
-      p.textContent = st.text; li.appendChild(cx); li.appendChild(p); ol.appendChild(li);
+      p.innerHTML = mathHTML(st.text); li.appendChild(cx); li.appendChild(p); ol.appendChild(li);
       var w = window.innerWidth < 375 ? 128 : 150, h = window.innerWidth < 375 ? 106 : 124, r = Math.min(3, window.devicePixelRatio || 1);
       cx.style.width = w + 'px'; cx.style.height = h + 'px';
       cx.width = w * r; cx.height = h * r;
@@ -578,7 +588,7 @@
   }
   function sizeIntro() {
     var st = icv.parentNode.getBoundingClientRect(), r = Math.min(3, window.devicePixelRatio || 1);
-    IN.w = Math.max(200, st.width - 4); IN.h = Math.round(Math.min(IN.w * 0.62, Math.max(150, window.innerHeight * 0.36)));
+    IN.w = Math.max(200, st.width - 4); IN.h = Math.round(Math.min(IN.w * 0.8, Math.max(150, window.innerHeight * 0.34)));
     icv.style.height = IN.h + 'px';
     icv.width = Math.round(IN.w * r); icv.height = Math.round(IN.h * r); IN.r = r;
     if (IN.it) renderIntro();
@@ -613,7 +623,7 @@
       c.fillStyle = '#D6452B'; c.fillText(sc.big, IN.w / 2, by + (fs + 14) / 2 + 1); c.restore();
     }
     if (IN.capI !== at.i) {
-      IN.capI = at.i; $('intro-cap').textContent = sc.cap;
+      IN.capI = at.i; $('intro-cap').innerHTML = mathHTML(sc.cap);
       $('intro').setAttribute('data-scene', at.i);
     }
     var chips = $('intro-watch').children;
@@ -674,6 +684,7 @@
   /* iPhone：ダブルタップ・つまむ 動きで ページごと 大きく ならない（図の 拡大は 図の 中で する） */
   document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+  $('btn-del2').addEventListener('click', function (e) { if (e.detail > 0) this.blur(); pressKey('del'); });
   $('p-keys').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('.key') : null; if (b) { if (e.detail > 0) b.blur(); pressKey(b.getAttribute('data-k')); } });
   $('clear-next').addEventListener('click', function () {
     var nx = nextProblem(); $('clear').hidden = true;
@@ -690,6 +701,7 @@
     if (cur !== 'play' || !$('clear').hidden) return;
     if (/^\d$/.test(e.key)) { pressKey(e.key); e.preventDefault(); }
     else if (e.key === '/') { pressKey('/'); e.preventDefault(); }
+    else if (e.key === 'r' || e.key === 'R' || e.key === '√') { pressKey('√'); e.preventDefault(); }      // PC：R キーで √
     else if (e.key === 'Backspace') { pressKey('del'); e.preventDefault(); }
     else if (e.key === 'Enter' && !(document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.id !== 'btn-ok' && !document.activeElement.classList.contains('key'))) { submit(); e.preventDefault(); }
     else if (e.key === 'Escape') leavePlay();
@@ -816,7 +828,7 @@
     state: function () { return JSON.parse(JSON.stringify(S)); },
     geom: function () { var o = {}; for (var n in Gm.P) o[n] = { x: Gm.P[n].x, y: Gm.P[n].y, d: !!Gm.P[n].d, f: !!Gm.P[n].f, hide: !!Gm.P[n].hide }; return o; },
     pos: function (name) { var r = cv.getBoundingClientRect(), s = T().toS(Gm.P[name]); return { x: r.left + s.x, y: r.top + s.y }; },
-    check: function () { return { ans: P.answer(Gm), want: P.ans[0] / P.ans[1], givens: P.givens.map(function (gv) { return { t: gv.t, got: gv.f(Gm), v: gv.v }; }) }; },
+    check: function () { return { ans: P.answer(Gm), want: G.ansValue(P.ans), givens: P.givens.map(function (gv) { return { t: gv.t, got: gv.f(Gm), v: gv.v }; }) }; },
     aux: function () { return aux.slice(); }, auxMode: function () { return auxMode; }, sel: function () { return sel; },
     sound: function () { return window.SangakuSound ? window.SangakuSound.debug() : null; },
     hints: function () { return hintsUsed; }, input: function () { return input; }, done: function () { return done; },

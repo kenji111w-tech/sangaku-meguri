@@ -74,16 +74,40 @@
     }
     return (a + b) / 2;
   };
-  /* 答え（分数）: 文字 → [分子, 分母]。だめなら null */
-  G.parseAnswer = function (s) {
-    var m = /^(\d{1,6})(?:\/(\d{1,6}))?$/.exec(String(s).trim());
-    if (!m) return null;
-    var n = parseInt(m[1], 10), d = m[2] == null ? 1 : parseInt(m[2], 10);
-    if (!d) return null;
-    return [n, d];
+  /* ---------- 答え：整数・分数・√ の 入った 数。ぜんぶ「(p/q)×√r」の 形（r は これ以上 外に 出せない 数）に そろえて くらべる ---------- */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  /* [p, q, r] を そろえる：√ の 中の 平方数を 外に 出し、約分する。0 は [0,1,1] */
+  G.norm = function (a) {
+    if (!a) return null;
+    var p = a[0], q = a[1] == null ? 1 : a[1], r = a[2] == null ? 1 : a[2];
+    if (!q || q < 0 || r < 0 || !isFinite(p + q + r)) return null;
+    if (p === 0 || r === 0) return [0, 1, 1];
+    for (var f = 2; f * f <= r; f++) while (r % (f * f) === 0) { r /= f * f; p *= f; }
+    var g = gcd(p, q);
+    return [p / g, q / g, r];
   };
-  /* 約分していなくても 同じ値なら 正解 */
-  G.sameFraction = function (a, b) { return !!a && !!b && a[0] * b[1] === b[0] * a[1]; };
+  /* 文字 → [p, q, r]。形：12 ／ 9/4 ／ 3√2 ／ √3/2 ／ 2√3/3 ／ 6/√2（分母の √ も よい）。root が 偽なら √ は だめ。だめなら null */
+  G.parseAnswer = function (s, root) {
+    var m = /^(\d{1,6})?(?:√(\d{1,4}))?(?:\/(\d{1,6})?(?:√(\d{1,4}))?)?$/.exec(String(s).trim());
+    if (!m || (m[1] == null && m[2] == null)) return null;
+    var hasDen = String(s).indexOf('/') >= 0;
+    if (hasDen && m[3] == null && m[4] == null) return null;
+    if (!root && (m[2] != null || m[4] != null)) return null;
+    var a1 = m[1] == null ? 1 : parseInt(m[1], 10), b1 = m[2] == null ? 1 : parseInt(m[2], 10);
+    var a2 = m[3] == null ? 1 : parseInt(m[3], 10), b2 = m[4] == null ? 1 : parseInt(m[4], 10);
+    if (!a2 || !b2) return null;                       // 0 で わる のは だめ
+    /* a1√b1 ÷ (a2√b2) ＝ a1√(b1×b2) ÷ (a2×b2) */
+    return G.norm([a1, a2 * b2, b1 * b2]);
+  };
+  G.sameAnswer = function (a, b) { a = G.norm(a); b = G.norm(b); return !!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]; };
+  G.sameFraction = G.sameAnswer;                        // 前の 名前（約分していなくても 同じ値なら 正解）
+  G.ansValue = function (a) { a = G.norm(a); return a[0] / a[1] * Math.sqrt(a[2]); };
+  /* いちばん すっきりした 書き方：3√2・√3/2・48/5・12 */
+  G.ansText = function (a) {
+    a = G.norm(a);
+    if (a[2] === 1) return a[1] === 1 ? String(a[0]) : a[0] + '/' + a[1];
+    return (a[0] === 1 ? '' : a[0]) + '√' + a[2] + (a[1] === 1 ? '' : '/' + a[1]);
+  };
   root.SangakuGeo = G;
   if (typeof module !== 'undefined') module.exports = G;
 })(typeof window !== 'undefined' ? window : globalThis);

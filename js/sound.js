@@ -102,10 +102,15 @@
     D: [[0, 3, 6], [3, 1, 5], [4, 2, 4], [6, 2, 5], [8, 1, 4], [9, 1, 3], [10, 1, 2], [11, 1, 1], [12, 4, 0]],
     roots: [0, 0, 3, 0, 2, 0, 3, 0, 2, 3, 0, 3, 2, 0, 3, 0]
   };
-  function buildMap(v2) {                 // ゆったり：神社を めぐる（64拍・64bpm ＝ 60秒）
-    var spb = 60 / 64, ev = [], base = v2 ? 65 : 62, lead = v2 ? 'koto' : 'fue', lv = v2 ? 0.36 : 0.15, b;
+  function buildMap(v2) {                 // ゆったり：神社を めぐる（64拍・64bpm ＝ 60秒）。v2：1 ＝ 第2部、2 ＝ 第3部
+    var v3 = v2 === 2, spb = 60 / 64, ev = [], base = v3 ? 60 : v2 ? 65 : 62, lead = v3 ? 'shami' : v2 ? 'koto' : 'fue', lv = v3 ? 0.3 : v2 ? 0.36 : 0.15, b;
     ['A', 'B', 'C', 'D'].forEach(function (k, i) { phr(MAP[k], i * 16, ev, lead, lv, base, YO, spb, v2 ? 5 : 0); });
     if (v2) { phr(MAP.B, 16, ev, 'fue', 0.1, base, YO, spb); phr(MAP.D, 48, ev, 'fue', 0.1, base, YO, spb); }
+    if (v3) {                             // 第3部：笛が 高く 重なり、太鼓が きざむ（少し カッコよく）
+      phr(MAP.A, 0, ev, 'fue', 0.09, base + 12, YO, spb); phr(MAP.C, 32, ev, 'fue', 0.09, base + 12, YO, spb);
+      for (b = 0; b < 64; b += 2) ev.push({ t: b * spb, d: 1, f: b % 8 === 0 ? 58 : 70, i: 'taiko', v: b % 8 === 0 ? 0.2 : 0.07 });
+      for (b = 1; b < 64; b += 2) ev.push({ t: b * spb, d: 1, f: 1500, i: 'ki', v: 0.03 });
+    }
     for (b = 0; b < 16; b++) {            // 琴の 分散和音
       var r = MAP.roots[b] - 5;
       [[0, r], [1, r + 3], [2, r + 5], [2.5, r + 3], [3, r + 2]].forEach(function (a, j) { if (v2 || j !== 3) ev.push({ t: (b * 4 + a[0]) * spb, d: spb, f: deg(base, YO, a[1]), i: 'koto', v: 0.13 }); });
@@ -121,7 +126,7 @@
     [[0, 2, 2], [3, 1, 3], [4, 4, 1], [9, 1, 1], [10, 6, 0]]
   ];
   function buildThink(v2) {               // しずかで 少し はりつめた：考える じゃまを しない（64拍・64bpm ＝ 60秒）
-    var spb = 60 / 64, ev = [], base = v2 ? 55 : 57, b;
+    var v3 = v2 === 2, spb = 60 / 64, ev = [], base = v3 ? 52 : v2 ? 55 : 57, b;
     THINK.forEach(function (p, i) { phr(p, i * 16, ev, v2 && i % 2 ? 'shami' : 'koto', v2 && i % 2 ? 0.13 : 0.24, base, MIYAKO, spb); });
     for (b = 0; b < 4; b++) {
       ev.push({ t: b * 16 * spb, d: 16 * spb, f: hz(base - 24), i: 'pad', v: 0.05 });
@@ -129,6 +134,7 @@
     }
     for (b = 0; b < 8; b++) { ev.push({ t: b * 8 * spb, d: 1, f: 52, i: 'taiko', v: 0.07 }); ev.push({ t: (b * 8 + 6) * spb, d: 1, f: 52, i: 'taiko', v: 0.035 }); }
     if (v2) for (b = 0; b < 4; b++) ev.push({ t: (b * 16 + 12) * spb, d: 1, f: 2093, i: 'suzu', v: 0.03 });
+    if (v3) for (b = 0; b < 16; b++) ev.push({ t: (b * 4 + 2) * spb, d: 1, f: 1300, i: 'ki', v: 0.02 });      // 第3部：とおくで 拍子木
     return { ev: ev, len: 64 * spb, vol: 0.62 };
   }
   var INTRO = {
@@ -139,7 +145,7 @@
     roots: [0, 3, 0, 2]
   };
   function buildIntro(v2) {               // かろやか：「なるほど」（96拍・96bpm ＝ 60秒）
-    var spb = 60 / 96, ev = [], base = v2 ? 63 : 60, b;
+    var v3 = v2 === 2, spb = 60 / 96, ev = [], base = v3 ? 58 : v2 ? 63 : 60, b;
     ['A', 'B', 'A', 'C', 'D', 'B'].forEach(function (k, i) {
       phr(INTRO[k], i * 16, ev, 'shami', 0.26, base, YO, spb);
       if (v2 || i >= 3) phr(INTRO[k], i * 16, ev, 'fue', 0.07, base + 12, YO, spb);
@@ -151,9 +157,11 @@
       ev.push({ t: (b * 4 + 1) * spb, d: 1, f: 1500, i: 'ki', v: 0.035 }); ev.push({ t: (b * 4 + 3) * spb, d: 1, f: 1500, i: 'ki', v: 0.035 });
     }
     for (b = 0; b < 96; b += 16) ev.push({ t: b * spb, d: 1, f: 1976, i: 'suzu', v: 0.05 });
+    if (v3) for (b = 0; b < 96; b += 4) ev.push({ t: b * spb, d: 1, f: 60, i: 'taiko', v: b % 16 === 0 ? 0.16 : 0.07 });      // 第3部：太鼓が 入る
     return { ev: ev, len: 96 * spb, vol: 1 };
   }
-  var BUILD = { map: function () { return buildMap(0); }, map2: function () { return buildMap(1); }, think: function () { return buildThink(0); }, think2: function () { return buildThink(1); }, intro: function () { return buildIntro(0); }, intro2: function () { return buildIntro(1); } };
+  var BUILD = { map: function () { return buildMap(0); }, map2: function () { return buildMap(1); }, think: function () { return buildThink(0); }, think2: function () { return buildThink(1); }, intro: function () { return buildIntro(0); }, intro2: function () { return buildIntro(1); },
+    map3: function () { return buildMap(2); }, think3: function () { return buildThink(2); }, intro3: function () { return buildIntro(2); } };
   var TRACKS = {};
   function track(id) {
     if (!TRACKS[id]) { var t = BUILD[id](); t.ev.sort(function (a, b) { return a.t - b.t; }); t.id = id; TRACKS[id] = t; }

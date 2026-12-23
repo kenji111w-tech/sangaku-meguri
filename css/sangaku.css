@@ -400,3 +400,25 @@ html[data-kyu-theme="bright"] .intro-actions .btn.small { min-height: 42px; font
 .snd:focus-visible { outline: 3px solid var(--kyu-key); outline-offset: 2px; }
 html { touch-action: manipulation; }            /* iPhone：ダブルタップで 大きく ならない */
 @media (max-height: 600px) { .snd-row { height: 30px; margin-top: calc(-4px - var(--hero-h)); margin-bottom: calc(var(--hero-h) - 34px); } .snd { height: 28px; font-size: 11.5px; padding: 0 9px; } }
+
+/* ---------- √ の 入力（第3部）：キーの「けす」を 答えの 横へ うつし、その 場所に「√」 ---------- */
+.rootkey, .del2 { display: none; }
+.play.root .p-keys .del { display: none; }
+.play.root .rootkey { display: block; background: #E6F0FA; font-size: 26px; }
+.play.root .del2 { display: block; border: 2px solid var(--sumi); border-radius: 12px; background: var(--washi-2); font-size: 15px; font-weight: 800; box-shadow: 0 3px 0 var(--sumi); touch-action: manipulation; padding: 0; }
+.play.root .del2:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sumi); }
+.play.root .p-ans { grid-template-columns: minmax(0, 1fr) 52px 118px; gap: 6px; }
+.rad { border-top: 2px solid currentColor; padding: 0 1px; margin-left: -1px; display: inline-block; line-height: 1.05; }
+.ans-box b .rad { border-top-width: 3px; padding-top: 1px; }
+.same-as { display: block; margin-top: 2px; color: var(--ai); font-weight: 900; }
+@media (max-width: 480px) { .play.root .ans-lab { display: none; } .play.root .ans-box { padding: 0 8px; gap: 4px; } .play.root .ans-box b { font-size: 27px; letter-spacing: 0; } }
+@media (max-width: 374px) { .play.root .p-ans { grid-template-columns: minmax(0, 1fr) 46px 100px; } .play.root .ans-box b { font-size: 25px; } }
+/* ---------- さいごの ゴール ---------- */
+.final { border: 2px dashed var(--wood-edge); border-radius: 18px; padding: 12px 14px; text-align: center; background: rgba(255,255,255,.6); }
+.final b { display: block; font-size: 18px; font-weight: 900; }
+.final span { display: block; font-size: 13px; font-weight: 700; color: var(--sumi-2); line-height: 1.5; }
+.final.done { border: 3px solid #8A6400; background: linear-gradient(135deg, #FFF3C4, #FFE27A); }
+.final.done b { font-size: 22px; color: var(--shu); }
+.final.done span { color: var(--sumi); }
+
+.sq { white-space: nowrap; }
